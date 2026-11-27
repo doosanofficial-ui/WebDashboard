@@ -21,6 +21,38 @@ window supplied the physical screenshots and the confirmed taps.
 | OBDeleven | 2.16.0 (1794840410) | Home, Try demo mode, demo Golf GTE, Vehicle tab, Control units list and Battery Energy Module action categories. Fault badges describe the demo, not the user's car. | Read-only fault/live-detail and history entry states. Demo exit was not verified; no vehicle or account was connected. |
 | Telemetry | 0.22.5 (21), TestFlight | Korean Live dashboard, original empty widgets, recording/GPS off; actual visual launch verified with no blocker over the foreground screen. | Candidate UI is not deployed on the phone. Current physical acquisition and CarPlay are separate acceptance gates. |
 
+### Physical mirroring follow-up, 23:00–23:05 KST
+
+- Reused the existing iPhone Mirroring window. The paused state and
+  subsequent phone screen were directly inspected. One semantic Resume
+  click reopened the physical Telemetry app; CAN, recording and GPS
+  were off. No credentials, permissions or system settings were changed.
+  CoreDevice's developer tunnel had been disconnected; the subsequent
+  successful mirroring is separate evidence, not a device test install.
+- Swiped through home pages and visibly opened the installed Pelican.
+  Its 5.2 release intro offered Continue separately from Apple sign-up.
+  Continue led to a distinct location-permission explanation with a
+  Later option. The Later tap did not produce a verified next screen.
+  No Apple sign-up or location permission was requested. This adds
+  direct onboarding evidence; Garage, scan, session and export remain
+  unverified for the current installed app.
+- Adopt the interaction pattern, not artwork or location services:
+  explanatory permission copy, an explicit GPS opt-in, and a usable
+  local demo without an account or a GPS grant. Product flows must not
+  depend on the device allowing location. No third-party content was
+  copied into the app.
+- Private captures directly reviewed in
+  `~/Library/Caches/Codex/WebDashboard/recorded-route-sessions.HGYGrU40/`:
+  `mirroring-before.png`, `mirroring-after.png`,
+  `mirroring-pelican-settled.png`, `mirroring-pelican-after-onboarding.png`,
+  and `mirroring-pelican-later-stable.png`. Home and third-party
+  captures are not distributed here.
+- [Apple's mirroring guide](https://support.apple.com/en-us/120421)
+  documents automatic pausing and control of a nearby locked iPhone.
+  [Pelican's tested-scanner handbook](https://pelican.clutch.engineering/handbook/obd/tested-scanners)
+  documents adapter support separately from onboarding; nothing in
+  these screenshots proves BT4N compatibility.
+
 These checks do not exhaust the apps' button trees. Screens that require a
 paid plan, account, permissions, or vehicle are distinct from absent
 features. MATLAB and the manufacturer app are adjacent references, not
