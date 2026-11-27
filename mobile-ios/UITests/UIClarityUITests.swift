@@ -16,6 +16,59 @@ final class UIClarityUITests: XCTestCase {
         }, object: app)
         XCTAssertEqual(XCTWaiter.wait(for: [upright], timeout: 5), .completed)
     }
+
+    func testDisconnectedCockpitOffersSetupAndSyntheticDemo() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        launchPortrait(app)
+
+        let setup = app.buttons["cockpit-open-setup"]
+        let demo = app.buttons["cockpit-start-demo"]
+        XCTAssertTrue(setup.waitForExistence(timeout: 5))
+        XCTAssertTrue(setup.isHittable)
+        XCTAssertTrue(demo.isHittable)
+        screenshot(app, "Cockpit-start-paths")
+
+        setup.tap()
+        XCTAssertTrue(app.navigationBars["Setup"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Live"].tap()
+
+        XCTAssertTrue(demo.waitForExistence(timeout: 5))
+        demo.tap()
+        XCTAssertTrue(app.staticTexts["DEMO · synthetic CAN data"].waitForExistence(timeout: 5))
+        XCTAssertFalse(setup.exists)
+        let sample = app.staticTexts["cockpit-demo-speed-value"]
+        let rpm = app.staticTexts["cockpit-demo-rpm-value"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 5))
+        XCTAssertTrue(rpm.waitForExistence(timeout: 5))
+        let firstReading = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let speedReading = Double(sample.label), let rpmReading = Double(rpm.label) else { return false }
+            return (60...150).contains(speedReading) && (2.2...4.7).contains(rpmReading)
+        }, object: sample)
+        XCTAssertEqual(XCTWaiter.wait(for: [firstReading], timeout: 5), .completed)
+        for (reading, allowed) in [(sample, 60.0...150.0), (rpm, 2.2...4.7)] {
+            var numericReadings: Set<Double> = []
+            var labels: [String] = []
+            let updates = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                let label = reading.label
+                labels.append(label)
+                if let value = Double(label), allowed.contains(value) { numericReadings.insert(value) }
+                return numericReadings.count >= 2
+            }, object: reading)
+            XCTAssertEqual(XCTWaiter.wait(for: [updates], timeout: 8), .completed,
+                           "\(reading.identifier) did not update: \(labels)")
+        }
+        XCTAssertFalse(app.staticTexts["REBIND SIGNAL"].exists)
+        let stop = app.buttons["cockpit-stop-demo"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        screenshot(app, "Cockpit-synthetic-demo")
+        stop.tap()
+        XCTAssertTrue(demo.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+        XCTAssertFalse(sample.exists)
+        XCTAssertFalse(rpm.exists)
+    }
+
     // Static/disabled elements need geometry, not hittability. Scroll in the
     // target's direction so a small viewport cannot overshoot it indefinitely.
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {

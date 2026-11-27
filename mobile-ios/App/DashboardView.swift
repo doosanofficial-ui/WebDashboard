@@ -3,18 +3,24 @@ import TelemetryCore
 import UIKit
 
 struct DashboardView: View {
+    private enum Destination: Hashable {
+        case live, signals, sessions, setup, help
+    }
+
     @Bindable var model: TelemetryModel
+    @State private var destination: Destination = .live
     @State private var editorPresented = false
     @State private var selectedPageID: String?
     @State private var languageStore = AppLanguageStore.shared
 
     var body: some View {
-        TabView {
+        TabView(selection: $destination) {
             NavigationStack {
                 LiveCockpitView(
                     model: model,
                     editorPresented: $editorPresented,
-                    selectedPageID: $selectedPageID
+                    selectedPageID: $selectedPageID,
+                    openAdapterSetup: { destination = .setup }
                 )
                 .navigationTitle(AppLocalization.text("Telemetry"))
                 .navigationBarTitleDisplayMode(.inline)
@@ -36,18 +42,23 @@ struct DashboardView: View {
                 }
             }
             .tabItem { Label(AppLocalization.text("Live"), systemImage: "gauge.with.dots.needle.67percent") }
+            .tag(Destination.live)
 
             SignalsView(model: model)
                 .tabItem { Label(AppLocalization.text("Signals"), systemImage: "waveform.path.ecg") }
+                .tag(Destination.signals)
 
             SessionsView(model: model)
                 .tabItem { Label(AppLocalization.text("Sessions"), systemImage: "record.circle") }
+                .tag(Destination.sessions)
 
             SetupView(model: model)
                 .tabItem { Label(AppLocalization.text("Setup"), systemImage: "slider.horizontal.3") }
+                .tag(Destination.setup)
 
             AppHelpView()
                 .tabItem { Label(AppLocalization.text("Help"), systemImage: "questionmark.circle") }
+                .tag(Destination.help)
         }
         .environment(\.locale, Locale(identifier: languageStore.language.rawValue))
         .tint(TelemetryTheme.accent)

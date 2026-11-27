@@ -6,22 +6,36 @@ import TelemetryCore
 struct LiveCockpitView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingReplayDetails = false
+    @State private var showingDemoPreview = false
     @Bindable var model: TelemetryModel
     @Binding var editorPresented: Bool
     @Binding var selectedPageID: String?
+    var openAdapterSetup: (() -> Void)? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.1)) { timeline in
             let displayDate = model.replayTimestamp.map(Date.init(timeIntervalSince1970:)) ?? timeline.date
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: TelemetryTheme.Spacing.medium) {
-                    connectionStrip(at: displayDate)
-                    if model.dashboardProfile != nil {
-                        profileSection(at: displayDate)
+                    if showingDemoPreview && model.runMode == .demo {
+                        HStack {
+                            Text(AppLocalization.text("DEMO · synthetic CAN data"))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(TelemetryTheme.warning)
+                            Spacer()
+                            cockpitStartActions
+                        }
+                        demoInstrumentPanel(at: .now)
                     } else {
-                        primaryMetric(at: displayDate)
-                        wheelSpeedRail(at: displayDate)
-                        dynamicsCharts(at: displayDate)
+                        connectionStrip(at: displayDate)
+                        cockpitStartActions
+                        if model.dashboardProfile != nil {
+                            profileSection(at: displayDate)
+                        } else {
+                            primaryMetric(at: displayDate)
+                            wheelSpeedRail(at: displayDate)
+                            dynamicsCharts(at: displayDate)
+                        }
                     }
                     if model.lastLocation != nil || model.collecting || model.runMode == .replay
                         || !["Not collecting", "Stopped"].contains(model.locationStatus) {
@@ -55,6 +69,38 @@ struct LiveCockpitView: View {
                     .background(.ultraThinMaterial)
             }
         }
+        .onChange(of: model.runMode) { _, mode in
+            if mode != .demo { showingDemoPreview = false }
+        }
+    }
+
+    @ViewBuilder
+    private var cockpitStartActions: some View {
+        if let openAdapterSetup, !model.localRecordingEnabled,
+           model.localRecordingStatus != "Closing local recording" {
+            if model.runMode == .live, model.connection == "Disconnected",
+               model.adapterStatus == "Adapter disconnected", model.frame == nil, !model.collecting {
+                CockpitStartActions(openAdapterSetup: openAdapterSetup) {
+                    model.startInstrumentDemo()
+                    showingDemoPreview = model.runMode == .demo
+                }
+            } else if model.runMode == .demo {
+                Button(action: model.stopDemoAdapter) {
+                    Label(AppLocalization.text("Stop demo"), systemImage: "stop.circle")
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("cockpit-stop-demo")
+            }
+        }
+    }
+
+    private func demoInstrumentPanel(at now: Date) -> some View {
+        func freshValue(_ id: String) -> Double? {
+            guard signalDataIsFresh(id, at: now, fallback: false) else { return nil }
+            return model.frame?.sig[id]
+        }
+        return DemoInstrumentPanel(speed: freshValue("demo.speed"), rpm: freshValue("demo.rpm"))
     }
 
     private func connectionStrip(at now: Date) -> some View {

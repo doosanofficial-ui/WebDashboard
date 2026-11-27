@@ -72,6 +72,7 @@ This file defines always-on, repository-level instructions for AI agents in this
 - Do not rename files or symbols unless required.
 - Keep public behavior stable unless request explicitly changes behavior.
 - Avoid adding dependencies unless justified.
+- External provenance: document the original URL, author, license, asset or source identifier, and modifications for each imported asset or code reference. For iOS artwork, use [the asset ledger](docs/third-party-ios-assets.md); commit the provenance with the verified change.
 
 ## 8) Reporting format
 - Report with: what changed / why / verification / remaining risk.

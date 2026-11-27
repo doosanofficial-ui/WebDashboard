@@ -596,3 +596,9 @@
 "Max" = "최대";
 "Decimal places must be a whole number from 0 to 6." = "소수 자릿수는 0~6 사이의 정수로 입력하세요.";
 "%@ must be a finite number or empty." = "%@에는 유한한 숫자를 입력하거나 비워 두세요.";
+"Set up an adapter for live data, or try synthetic data without a vehicle." = "실측하려면 어댑터를 설정하세요. 차량 없이도 합성 데이터로 체험할 수 있습니다.";
+"Set up adapter" = "어댑터 설정";
+"Try demo" = "데모 체험";
+"Stop demo" = "데모 종료";
+"Vehicle speed" = "차량 속도";
+"Engine RPM" = "엔진 회전수";

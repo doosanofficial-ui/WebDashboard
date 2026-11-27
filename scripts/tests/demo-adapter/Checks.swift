@@ -68,7 +68,12 @@ func regularFiles(at root: URL) throws -> Set<String> {
             observationStates.append(state)
             print("DIAG state elapsed=\(ProcessInfo.processInfo.systemUptime-observationStart) state=\(state)")
         }
-        demo.onFrame = { frame, decoded in
+        demo.onFrame = { frame, batch in
+            guard batch.count == 1, let result = batch.first,
+                  result.definition.id == "demo.signal" else {
+                failure = "legacy Demo emitted the wrong signal batch"; return
+            }
+            let decoded = result.decoded
             let tick = frames.count
             lastProgress = ProcessInfo.processInfo.systemUptime
             observationTimes.append(ProcessInfo.processInfo.systemUptime-observationStart)
@@ -151,6 +156,34 @@ func regularFiles(at root: URL) throws -> Set<String> {
         let allowed = Set([dbRelative, dbRelative + "-wal", dbRelative + "-shm", dbRelative + "-journal"])
         try require(added.contains(dbRelative) && added.isSubset(of: allowed), "unexpected fixture writes: \(added)")
         print("PASS: 16 synthetic rows saved/reopened/replayed; 10 existing sentinels unchanged; only DB/sidecars added")
+
+        var cockpitFrames: [(CANFrame, [DecodedCANSignal])] = []
+        demo.onFrame = { cockpitFrames.append(($0, $1)) }
+        demo.start(preset: .instrumentPanel)
+        for _ in 0..<100 where cockpitFrames.count < 2 {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        demo.stop()
+        try require(cockpitFrames.count >= 2, "instrument preset did not deliver two decoded CAN frames")
+        // Independent fixtures: legacy word, speed in tenths of km/h, then RPM.
+        let instrumentPayloads: [[UInt8]] = [
+            [0xE8, 0x03, 0x58, 0x02, 0x98, 0x08],
+            [0xED, 0x03, 0x5B, 0x02, 0xB7, 0x08]
+        ]
+        for index in 0..<2 {
+            let (frame, batch) = cockpitFrames[index]
+            try require(frame.canID == 0x123 && frame.sequence == UInt64(index + 1)
+                && frame.payload == instrumentPayloads[index]
+                && frame.sourceAdapter == "demo" && frame.sourceTransport == "mock",
+                "instrument CAN payload, cadence or provenance mismatch")
+            try require(batch.map(\.definition.id) == ["demo.signal", "demo.speed", "demo.rpm"],
+                "instrument frame must decode three distinct signals together")
+            try require(abs(batch[1].decoded.value - (index == 0 ? 60.0 : 60.3)) < 0.000001
+                && batch[1].definition.unit == "km/h", "unexpected synthetic speed")
+            try require(batch[2].decoded.value == (index == 0 ? 2200 : 2231)
+                && batch[2].definition.unit == "rpm", "unexpected synthetic engine speed")
+        }
+        print("PASS: two mock CAN frames decode independent speed and engine RPM without changing legacy Demo")
         print("SCOPE: macOS host, real Demo/Core; no TelemetryModel, Simulator, physical hardware, app data or UI")
     }
 }

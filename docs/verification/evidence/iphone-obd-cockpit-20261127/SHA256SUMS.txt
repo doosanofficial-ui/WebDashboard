@@ -1,0 +1,5 @@
+31531fe85ec03a8274f84b1ea487aa404dc8c44ac8549f7b5790bcf2d8d5ad05  cockpit-demo-en.png
+dfd9772dbb10c65ce235c008f175cd590e2d9891c899ae569c9284ae9040f597  cockpit-dials-en.png
+4e0d2ca87a2663f7f45a493fc9cabb5a03f7430165a290d85dbf9bce3270ca9e  cockpit-dials-entry-en.png
+dc7d52d3514059fcc935b7ad60bd1b693ba1edff1bab80608dd9dbbc0eb1e9d1  cockpit-idle-en.png
+826bc5f801286cbd5dcf248abb2ac890fe4a05b563ed3451099c0046a2a3f64f  cockpit-idle-ko-ax5.png

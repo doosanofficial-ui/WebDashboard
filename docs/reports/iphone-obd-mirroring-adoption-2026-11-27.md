@@ -1,0 +1,145 @@
+# iPhone OBD Benchmark and Adoption
+
+Base: local and remote `main` at `62d2ff2`. The installed TestFlight
+build is `0.22.5 (21)`. Candidate validations include existing local
+changes; they do not establish that all of those changes are in GitHub
+or the released app. The prior [four-app benchmark](four-app-benchmark-observed-2026-09-30.md)
+remains useful for older versions, not a substitute for new observations.
+
+## Live Inventory
+
+Enumerated installed apps on the physical iPhone 17 (iOS 27.2.1). Native
+device commands selected the foreground app; the iPhone Mirroring
+window supplied the physical screenshots and the confirmed taps.
+
+| App | Installed version | Directly verified via mirroring | Still to verify |
+| --- | --- | --- | --- |
+| Car Scanner | 2.2.52 | Home, distinct ELM and ECU disconnected states, Connect and Demo choices, and a separate recording entry. | Demo picker and recorded-session flow on this installed version. A tap on Demo did not yield a verified state change. |
+| Viecar | 2.3.0 (1) | Home feature grid and a confirmed Dashboards tap. Native gauge view shows speed/RPM zeros concurrently with the Not connected notice; those are not real readings. | Additional home page, gauge editing, logs, performance and data stream; no connection attempt. |
+| Pelican | 5.2.2 (993) | Onboarding captured. The capture has partially occluded content and is not enough to judge the settled layout. | Garage, demo, OBD reader, session and export flows in the current version. |
+| ABRP | 8.0.0 (6087) | Map, visible location indicator, Destinations panel, settings and login affordance. The location-bearing screenshot stays private. | Safe non-account preferences; no route planning, account or vehicle integration was performed. |
+| OBDeleven | 2.16.0 (1794840410) | Home, Try demo mode, demo Golf GTE, Vehicle tab, Control units list and Battery Energy Module action categories. Fault badges describe the demo, not the user's car. | Read-only fault/live-detail and history entry states. Demo exit was not verified; no vehicle or account was connected. |
+| Telemetry | 0.22.5 (21), TestFlight | Korean Live dashboard, original empty widgets, recording/GPS off; actual visual launch verified with no blocker over the foreground screen. | Candidate UI is not deployed on the phone. Current physical acquisition and CarPlay are separate acceptance gates. |
+
+These checks do not exhaust the apps' button trees. Screens that require a
+paid plan, account, permissions, or vehicle are distinct from absent
+features. MATLAB and the manufacturer app are adjacent references, not
+OBD adapters. Keep direct observations, official feature claims and
+proposed changes separate.
+
+## Product Crosswalk
+
+| Priority | Observed pattern | WebDashboard adoption / acceptance |
+| --- | --- | --- |
+| P0 | Car Scanner and OBDeleven offer a synthetic path separately from connection. Viecar shows why an offline zero is ambiguous. | Add a clearly labeled adapter setup action and a no-vehicle demo from Live. Use the existing mock decoder; confirm a displayed numeric sample changes, stop and return to the untouched saved layout. Never substitute zero for missing or stale data. |
+| P0 | Adapter state, ECU reachability, sample freshness and recording are different. | Verify the existing status vocabulary and extend failure/empty UI coverage for BLE, diagnostic availability and signal source. Require actual samples to claim vehicle support. |
+| P0 | Custom widgets and demo data are more useful than disconnected placeholders. | After the first preview, verify numeric/gauge/bar/LED and graph behavior; multiple pages, signal selection and saved layout round trips remain independently tracked. |
+| P1 | OBDeleven groups visible state by vehicle and ECU without requiring the home screen to contain every tool. | Use the existing diagnostic workspace and verified query catalog for read-only grouped signals. Do not copy the demo vehicle's IDs, imagery, values or claims into a real profile. |
+| P1 | Pelican and Car Scanner separate sessions and follow-up analysis from live viewing; ABRP keeps map context and actions distinct. | Verify original response, signal, GPS and event provenance from recording to CSV to Replay. Separately review route/replay panel layout with synthetic location. The product stays local and offline-first. |
+| Separate | Some competitors offer vehicle control, cloud accounts, route optimization, or CarPlay. | No ECU writes, security access, DTC clearing, remote accounts, subscriptions, paid unlocks, or ABRP cloud are added. CarPlay still requires separate entitlement and head-unit evidence. |
+
+## Tool and Evidence Boundaries
+
+- REA 6.8.0 `inspect-plist` and Craft Anything 0.6.0 `apple-plist-show`
+  agreed on the bundle ID `local.webdashboard.Telemetry`, `0.22.5 (21)`,
+  and `iphoneos27.0` for the project's local signed beta export.
+- REA evidence ID: `ev_73c17463009594cbc5f03edc4579b5fb82eb116bf160e0e9c0eb47695a772428`.
+  Craft evidence ID: `ev_cabdb5f0ea841ffac089fc6ba25188fdc766fb20eabe3b7db9e459306d909b6b`.
+- Their inputs were the project's own export, not third-party app
+  binaries, private data, or code. Static metadata is not runtime evidence.
+- Original screenshots and tool receipts are local to
+  `~/Library/Caches/Codex/WebDashboard/benchmark-adoption.xcJzvyI9/`.
+  Third-party captures are not distributed, especially the ABRP map capture.
+- References: [Apple iPhone Mirroring](https://support.apple.com/en-us/120421),
+  [Apple ViewThatFits](https://developer.apple.com/documentation/SwiftUI/ViewThatFits),
+  [REA](https://github.com/morluto/rea),
+  [Craft Anything](https://github.com/storytold/craft-anything),
+  [Car Scanner recording](https://www.carscanner.info/records/),
+  [Pelican scanner documentation](https://pelican.clutch.engineering/scanning/),
+  [ABRP Premium comparison](https://web.abetterrouteplanner.com/premium/),
+  [OBDeleven features](https://obdeleven.com/features).
+
+This is a feature-by-feature adoption ledger, not a product completion rate.
+The bilingual in-app Help writing and capture gate stays deferred until the
+feature set is complete.
+
+Regular text feature parity takes priority. The maximum Dynamic Type
+findings stay open together in [low-priority issue #29](https://github.com/doosanofficial-ui/WebDashboard/issues/29).
+They are deferred, not waived; keep their original evidence.
+
+## P0 Slice 1: Live Entry and Demo Preview
+
+- `DashboardView` routes the new setup shortcut to the existing Setup tab.
+  `CockpitStartActions` keeps setup and demo separate and adapts the buttons
+  to the available width. The shortcut does not initiate a vehicle connection.
+- The Live demo action reuses the existing synthetic CAN transport, ELM
+  parser and signal path. Its preview listens to `demo.signal`, renders a
+  dash when no fresh sample is available, and does not create or change any
+  saved widget binding. A separate named Stop control returns to the operator
+  dashboard. The preview shortcuts are not shown during active recording,
+  recorder close, or Replay.
+- Reproduction: the new UI test failed waiting for the missing setup
+  button on the previous candidate. The first fix passed but visual review
+  showed the demo still displayed real-source rebind messages. The strengthened
+  test then failed waiting for the demo sample. Both failed test suites
+  recorded their expected assertion in the output before their Xcode cleanup
+  watchdogs; their incomplete result bundles are not used as receipts.
+- Final focused regression: **PASS**, 1/1 tests in `preview-green.xcresult`.
+  The real UI test selected Setup, returned to Live, entered synthetic Demo,
+  detected a numeric sample and a changing reading, found no rebind labels,
+  then stopped Demo and confirmed the normal entry returned. Exact candidate
+  input hashes were rechecked against the workspace after the run.
+
+| Inspected capture | Environment | Result / follow-up |
+| --- | --- | --- |
+| [Disconnected cockpit](../verification/evidence/iphone-obd-cockpit-20261127/cockpit-idle-en.png) | iPhone 17 Simulator, iOS 27.0, English portrait, 21:22 KST | Both actions are visible and readable; vehicle widgets distinguish missing data. Setup action uses dark foreground on cyan. |
+| [Demo preview](../verification/evidence/iphone-obd-cockpit-20261127/cockpit-demo-en.png) | Same Simulator and candidate, 21:22 KST | DEMO, Stop, synthetic origin and a live synthetic number are visible without rebind labels; no real telemetry claimed. |
+| [Maximum text cockpit](../verification/evidence/iphone-obd-cockpit-20261127/cockpit-idle-ko-ax5.png) | Same Simulator and candidate, Korean portrait, max Dynamic Type, 21:23 KST | The status and explanatory text push both actions below the initial viewport. Action-first ordering and scroll/tap coverage are open; no accessibility pass claimed. |
+
+All three screenshots contain synthetic or idle data and were directly
+opened for pixel inspection. The physical screenshot verifies the already
+installed TestFlight build's foreground dashboard, not this candidate UI.
+Vehicle diagnostic/GPS recording, raw CAN, and CarPlay were not tested in
+this slice. No new version, upload, or device installation was performed.
+
+## P0 Slice 2: Two Instrument Dials
+
+- Followed Viecar's observed vertical speed/RPM hierarchy. The upper dial
+  uses the original [CC0 asset recorded in the artwork ledger](../third-party-ios-assets.md);
+  the RPM face is native artwork. No competitor logo, photo, screenshot,
+  or sample data is embedded. The face, moving pointer, and numeric
+  reading are independent layers so future Canva, Figma, or Penpot
+  candidates can replace the face without changing acquisition.
+- The new cockpit preset sends a six-byte synthetic CAN frame through
+  the existing mock ELM and decoder. Speed and RPM have distinct IDs,
+  scales and units. The original two-byte single-signal preset remains
+  available. The model journals one raw frame and its Demo samples,
+  and saved layouts are not modified by preview.
+- The default-text RED reproduced the missing speed reading after Setup
+  and Demo navigation. The packaged candidate then passed the focused
+  Simulator test, including independent numeric updates for both dials
+  and returning after Stop. A visual review caught overlap with the
+  source art's 280 marking; the numeric overlay was moved and the full
+  targeted test and visual check were repeated.
+- **PASS, scoped:** 1/1 XCTest on iPhone 17 Simulator, iOS 27.0, English
+  portrait, default text. [Dual-dial capture](../verification/evidence/iphone-obd-cockpit-20261127/cockpit-dials-en.png)
+  and [entry capture](../verification/evidence/iphone-obd-cockpit-20261127/cockpit-dials-entry-en.png)
+  were directly inspected on the exact commit candidate. Both dials and
+  Stop fit above the controls, and the speed number no longer overlaps
+  the 280 mark.
+- **PASS, host:** byte fixtures for both presets, legacy 301-frame
+  boundary, and legacy SQLite save/reopen/Replay. The two instrument
+  fixtures independently decode 60.0/60.3 km/h and 2200/2231 rpm. A new
+  instrument recording through the iPhone UI remains unverified.
+- REA compiled catalog evidence
+  `ev_f653273c305550a4d0dbc6399d410d8224b88f4183600c869b886a652bda6d89`
+  confirms the named image. Craft Anything bundle graph evidence
+  `ev_07a2159ea54bfe40172d68d22840b027ac74b1093a5b8cbef1f910078fc21676`
+  describes the app bundle. These were taken before the final overlay
+  spacing change; the bundled image was unchanged. Local receipts:
+  `~/Library/Caches/Codex/WebDashboard/benchmark-dials.S0VK4n9D/`.
+
+Next: show an actual Demo trend from these samples, verify the iPhone
+record/export/replay sequence, and compare more than one artwork source
+on the same fixture. The physical TestFlight build, vehicle acquisition,
+and CarPlay were unchanged in this slice.

@@ -442,13 +442,23 @@ final class TelemetryModel: NSObject {
     }
 
     func startDemoAdapter() {
+        startDemoAdapter(preset: .signal)
+    }
+
+    func startInstrumentDemo() {
+        startDemoAdapter(preset: .instrumentPanel)
+    }
+
+    private func startDemoAdapter(preset: DemoAdapterController.Preset) {
         guard prepareAcquisitionMode(.demo) else { return }
         resetLocalSignalSnapshot()
         disconnect()
         liveAdapter.stop()
         diagnosticAdapter.stop()
         runMode = .demo
-        demoAdapter.start()
+        let definitions = DemoAdapterController.definitions(for: preset)
+        configureLocalSignalTimeouts(definitions)
+        demoAdapter.start(preset: preset)
     }
 
     func stopDemoAdapter() {
@@ -660,31 +670,30 @@ final class TelemetryModel: NSObject {
         return true
     }
 
-    private func handleDemoFrame(_ frame: CANFrame, decoded: DecodedSignal) {
-        guard runMode != .replay else { return }
+    private func handleDemoFrame(_ frame: CANFrame, decoded: [DecodedCANSignal]) {
+        guard runMode == .demo, let primary = decoded.first else { return }
         adapterStatus = "Demo adapter monitoring"
-        adapterSignalValue = decoded.value
+        adapterSignalValue = primary.decoded.value
         rawCANText = String(format: "0x%03X  %@", frame.canID,
                             frame.payload.map { String(format: "%02X", $0) }.joined(separator: " "))
-        let sample = DecodedSignalSample(
-            signalID: "demo.signal",
-            value: decoded.value,
-            rawValue: decoded.rawValue,
-            enumName: decoded.enumName,
-            unit: "demo",
-            frameSequence: frame.sequence,
-            receivedAtEpoch: frame.receivedAtEpoch,
-            receivedAtMonotonicNanos: frame.receivedAtMonotonicNanos,
-            source: .demo
-        )
-        ingestLocal(frame: frame, samples: [sample])
+        let samples = decoded.map { item in
+            DecodedSignalSample(
+                signalID: item.definition.id, value: item.decoded.value,
+                rawValue: item.decoded.rawValue, enumName: item.decoded.enumName,
+                unit: item.definition.unit, frameSequence: frame.sequence,
+                receivedAtEpoch: frame.receivedAtEpoch,
+                receivedAtMonotonicNanos: frame.receivedAtMonotonicNanos,
+                source: .demo
+            )
+        }
+        ingestLocal(frame: frame, samples: samples)
         applyLocalSignals(
             frame,
-            values: ["demo.signal": decoded.value],
-            rawValues: ["demo.signal": decoded.rawValue],
+            values: Dictionary(uniqueKeysWithValues: decoded.map { ($0.definition.id, $0.decoded.value) }),
+            rawValues: Dictionary(uniqueKeysWithValues: decoded.map { ($0.definition.id, $0.decoded.rawValue) }),
             source: "Demo"
         )
-        record(contentsOf: [.can(frame: frame), .signal(sample)])
+        record(contentsOf: [.can(frame: frame)] + samples.map(MeasurementEvent.signal))
         publishCarPlayProjection()
     }
 
