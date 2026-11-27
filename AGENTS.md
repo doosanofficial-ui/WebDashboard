@@ -118,6 +118,12 @@ This file defines always-on, repository-level instructions for AI agents in this
    - Clean temporary worktrees/branches.
    - Close or update related issues with actual merge references.
 
+### Local Simulator Budget
+
+- Before any local Simulator boot, install-and-run, or XCTest, check `xcrun simctl list devices booted -j` and `pgrep -x launchd_sim`. Allow at most one booted Simulator or runtime process on the Mac across tasks, including test clones. Treat a count mismatch as a reason to inspect, not permission to boot.
+- Reuse the exact booted device when safe. To switch devices, stop only the authorized or owned run, shut down its device, and confirm shutdown before booting the replacement. Preserve someone else's active Simulator and wait for a handoff instead of booting a second.
+- Disable parallel Simulator testing and cloning. Recheck the count after the test starts and at cleanup; if it exceeds one, stop the owned work and shut down the owned excess device. This local resource limit does not lower hosted CI gates.
+
 ## 10.1) Mandatory direct screenshot inspection for UI verification
 
 - UI portions of functional verification require screenshots of the relevant screens and states and direct inspection of their actual pixels by the verifying agent. Open every screenshot cited as visual verification evidence with an image-viewing tool.
