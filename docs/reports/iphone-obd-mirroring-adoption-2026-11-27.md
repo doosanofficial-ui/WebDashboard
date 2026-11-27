@@ -224,3 +224,37 @@ screen capture and final assertion are **unverified**. Keep the pending
 UI test and its CI registration local until rerunning on a single
 owned Simulator without interfering with the existing device. No
 physical-device, real-vehicle, TestFlight, or CarPlay status changed.
+
+## P0 Slice 5: Recovered Session on the Native Replay Screen
+
+- **Verified on one existing iPhone 17 Simulator (iOS 27.0), English
+  portrait, default text.** No second device was booted. The audit app
+  used committed `e560e55` source and an isolated temporary bundle ID.
+  The exact recovered, closed SQLite backup from Slice 4 was seeded
+  into that app's container only. The pre-existing Telemetry app
+  kept its original data container; only the audit app was removed.
+- The [isolated XCTest](../../scripts/tests/instrument-recording-replay/ReplayAuditUITests.swift)
+  selected the actual session ID, opened Replay, confirmed acquisition
+  and recording off, and verified both saved signal values and units
+  using the Signals filter. The test closed the search keyboard and
+  exited Replay successfully: **1 test, 0 failures**. The complete
+  native record/export/replay test and its pending CI wiring remain local.
+- Direct captures from the passing test:
+  [Replay status](../verification/evidence/iphone-obd-replay-20261127/cockpit-replay-session-en.png),
+  [3812.0 rpm](../verification/evidence/iphone-obd-replay-20261127/cockpit-replay-rpm-en.png),
+  and [75.6 km/h](../verification/evidence/iphone-obd-replay-20261127/cockpit-replay-speed-en.png).
+  The values are recorded and the raw CAN panel is read-only.
+- **Open UI defect:** the Sessions analysis default titled *Speed*
+  shows zero samples while the same session has valid `demo.speed`
+  data in Signals. The passing test covers signal recovery and Replay
+  controls, not automatic chart signal selection. Use this captured
+  session to verify defaults choose a recorded speed signal and do
+  not accidentally switch series when seeking back before its samples.
+- REA plist evidence
+  `ev_8f552442fbdedd99d0f3306f76f8eced7c0463dcc6dce7b9ee333bec2a60ed27`
+  confirms the audit bundle ID. Craft Anything app graph:
+  `ev_7e1840b8b7e29f25c3c66785bac47f584e85bab1d5e6fd6535f45332bbc2bd20`.
+  Private build and result bundle:
+  `~/Library/Caches/Codex/WebDashboard/recovered-replay-ui.66zzMDuB/`.
+  These are Simulator evidence only; physical acquisition, TestFlight
+  and CarPlay were unchanged in this pass.
