@@ -36,6 +36,7 @@ struct SessionsView: View {
                             DisclosureGroup(AppLocalization.text("Session details")) { sessionStats }
                         } else {
                             sessionHero
+                            recentReplayAction
                             sessionControls
                             sessionStats
                             savedSessionCard
@@ -81,6 +82,11 @@ struct SessionsView: View {
                 }
             }
             .task { await model.refreshSavedSessions() }
+            .onChange(of: model.localRecordingStatus) { old, _ in
+                if old == "Closing local recording" {
+                    Task { await model.refreshSavedSessions() }
+                }
+            }
             .sheet(isPresented: $showingSessionPicker) { sessionPickerSheet }
             .fileExporter(
                 isPresented: $exportRequest.presented,
@@ -171,6 +177,47 @@ struct SessionsView: View {
         .buttonStyle(.bordered).tint(TelemetryTheme.accent)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("session-replay-quick-controls")
+    }
+
+    private var canOpenRecentReplay: Bool {
+        model.runMode == .live && model.connection == "Disconnected" &&
+        model.adapterStatus == "Adapter disconnected" && !model.collecting &&
+        !model.localRecordingEnabled && model.localRecordingStatus != "Closing local recording" &&
+        !model.replayController.loading && !exportRequest.busy
+    }
+
+    @ViewBuilder
+    private var recentReplayAction: some View {
+        if let recent = model.savedSessions.first(where: { $0.endedAt != nil }) {
+            Button {
+                guard canOpenRecentReplay else { return }
+                model.selectedSavedSessionID = recent.sessionID
+                Task { await model.replaySelectedSession() }
+            } label: {
+                HStack(spacing: TelemetryTheme.Spacing.small) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .foregroundStyle(TelemetryTheme.accent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(AppLocalization.text("Replay latest recording"))
+                            .font(.subheadline.weight(.semibold))
+                        Text(sessionDescription(recent))
+                            .font(.caption)
+                            .foregroundStyle(TelemetryTheme.mutedText)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .telemetrySurface(.standard)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canOpenRecentReplay)
+            .accessibilityIdentifier("replay-latest-saved-session")
+        }
     }
 
     private var savedSessionCard: some View {

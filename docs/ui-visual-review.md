@@ -147,3 +147,10 @@ for source/build identity, four directly reviewed images and the
 Simulator-only result. The route and header agree at 0, 2.5 and 5
 seconds; the raw details preserve the rejected fix. This does not
 qualify the whole Sessions layout or physical-device GPS.
+
+## 2026-11-28 Latest Saved Recording
+
+The [entry and Replay evidence](reports/iphone-obd-mirroring-adoption-2026-11-27.md#p1-slice-8-latest-saved-recording)
+was directly opened and matched to the single iPhone 17 Simulator
+test and app binary. The entry preserves the saved DEMO source label;
+the resulting screen shows DEMO Replay and acquisition off.

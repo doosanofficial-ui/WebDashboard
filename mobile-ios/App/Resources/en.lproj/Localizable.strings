@@ -54,6 +54,7 @@
 "SAVED SESSIONS" = "SAVED SESSIONS";
 "Refresh" = "Refresh";
 "Open Replay" = "Open Replay";
+"Replay latest recording" = "Replay latest recording";
 "Loading recording" = "Loading recording";
 "Cancel loading" = "Cancel loading";
 "Explore recorded time without acquisition or recording. Use CSV/JSON to preserve the original measurements. Play advances only recorded time; seek pauses playback." = "Explore recorded time without acquisition or recording. Use CSV/JSON to preserve the original measurements. Play advances only recorded time; seek pauses playback.";

@@ -59,6 +59,34 @@ features. MATLAB and the manufacturer app are adjacent references, not
 OBD adapters. Keep direct observations, official feature claims and
 proposed changes separate.
 
+### Car Scanner demo follow-up, 23:07–23:11 KST
+
+- On 2026-11-27 the installed Car Scanner Pro was opened on the
+  physical iPhone through [iPhone Mirroring](https://support.apple.com/en-us/120421).
+  In the disconnected home screen, the Demo button opened the
+  chooser with *All sensors*, *Last used car* and *Cancel*.
+  *All sensors* was selected. The home screen then showed sample
+  ECU fields and both ELM and ECU as connected without a physical
+  connection action. Do not interpret those values as user vehicle data.
+- The demo Dashboard opened on its retained HUD page (2/3).
+  The HUD flips the content while leaving toolbar controls readable.
+  No widgets, vehicle profile, settings or real connection were edited.
+  Return from the HUD, native recording list, *Last used car* demo
+  contents, and a complete demo exit were not verified during this pass.
+- App screenshots were captured and directly opened locally:
+  `~/Library/Caches/Codex/WebDashboard/physical-obd-workflows.Q9ShlQR3/`,
+  `05-car-scanner-demo-picker.png`, `06-car-scanner-demo-home.png`,
+  and `07-car-scanner-gauges.png`. Third-party captures and identifiers
+  are not published. The Pelican location intro still showed its Later
+  option at the start of this pass; no permission was granted.
+- The [official Car Scanner recording guide](https://www.carscanner.info/records/)
+  separately documents choosing historical parameters, separate or
+  combined charts, inspection by touch, and CSV/internal-format
+  export. These are documentation findings, not new on-device tests.
+  WebDashboard should keep live acquisition, synthetic Demo and
+  preserved historical Replay distinct, without importing the
+  competitor's sample identifiers or treating Demo as BLE connected.
+
 ## Product Crosswalk
 
 | Priority | Observed pattern | WebDashboard adoption / acceptance |
@@ -374,3 +402,44 @@ physical-device, real-vehicle, TestFlight, or CarPlay status changed.
   Only the test bundle was removed; the original app and Simulator
   were kept. Physical GPS, real vehicle, TestFlight, landscape, Korean
   UI and maximum text were not visually validated in this slice.
+
+## P1 Slice 8: Latest Saved Recording
+
+- Car Scanner's two demo choices made a useful distinction between
+  exploration and a familiar vehicle context. Instead of simulating
+  manufacturer-specific telemetry, WebDashboard keeps the existing
+  synthetic Demo and adds a separate shortcut to its latest closed
+  local recording. The shortcut shows its start time and original
+  mode before entry. It does not create a recording, connect an
+  adapter, or make the record look current.
+- Sessions uses the existing archive ordering, skips open recordings,
+  and refreshes the list when a local recording finishes closing.
+  Shortcut activation is gated on disconnected, idle operation;
+  the saved-session picker and original Replay command are unchanged.
+- On 2026-11-28 at 08:53 KST, an isolated iPhone 17 Simulator (iOS
+  27.0, English portrait, default text) contained an open, newer
+  synthetic session and several closed sessions. The regression
+  confirmed the newer row was still OPEN in the picker. The shortcut
+  assertion failed before implementation and passed after it (1/1).
+  It showed the closed DEMO session's date and opened that session at
+  5 seconds with two replayed positions. The original fixture rows,
+  including the open row, and saved dashboard were unchanged.
+- Directly inspected [the entry and source label](../verification/evidence/iphone-obd-replay-20261127/session-recent-entry-en.png)
+  and [the selected Replay](../verification/evidence/iphone-obd-replay-20261127/session-recent-replay-en.png).
+  The entry is readable above the recording controls; Replay shows
+  DEMO and acquisition/recording off. Lower controls may require
+  scrolling. This is a base-text portrait audit, not a physical
+  WebDashboard install or an accessibility pass.
+- App 0.22.5 (21), Xcode 27.0, source baseline `0dc357f` plus the
+  staged feature only. REA 6.8.0 metadata
+  `ev_8f552442fbdedd99d0f3306f76f8eced7c0463dcc6dce7b9ee333bec2a60ed27`;
+  Craft Anything 0.6.1 graph
+  `ev_265d1715682d34e213cccfa844f468a994cd7577bfbddb6aec3f60c2fbf2c5de`.
+  `Telemetry.debug.dylib` SHA-256
+  `a84ea82db76d4f7b996b9be64f52d6d1ae65752c983e6f5d9733d653c602cdad`.
+  Private result: `~/Library/Caches/Codex/WebDashboard/physical-obd-workflows.Q9ShlQR3/green.xcresult`.
+  One Simulator was used; the unrelated native checkout changes,
+  original simulator app and data were kept.
+- The [previous baseline's native CI](https://github.com/doosanofficial-ui/WebDashboard/actions/runs/46012890348)
+  failed current Help provenance and the `layout` / `help-max-en`
+  UI jobs. This feature's local result does not clear those gates.

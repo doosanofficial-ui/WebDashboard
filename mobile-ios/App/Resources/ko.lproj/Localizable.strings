@@ -54,6 +54,7 @@
 "SAVED SESSIONS" = "저장된 기록";
 "Refresh" = "새로고침";
 "Open Replay" = "Replay 열기";
+"Replay latest recording" = "최근 저장 기록 재생";
 "Loading recording" = "기록 불러오는 중";
 "Cancel loading" = "불러오기 취소";
 "Explore recorded time without acquisition or recording. Use CSV/JSON to preserve the original measurements. Play advances only recorded time; seek pauses playback." = "수집이나 기록을 추가하지 않고 저장된 시간을 탐색합니다. CSV/JSON으로 원본 측정값을 보관하세요. 재생은 기록 시간만 진행하며 시간 탐색은 재생을 멈춥니다.";

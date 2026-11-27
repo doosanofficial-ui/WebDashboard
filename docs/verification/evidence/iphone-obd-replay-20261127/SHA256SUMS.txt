@@ -7,3 +7,5 @@ a5f85f6faf61051e66d23ea1ce6c1587d34c25a758b9bf83e0e5369493b8f64c  session-route-
 5a713602b34589f8a3192deb0cf44f29d0e7f11dbbcf7e6a83190842329a4e12  session-route-02-middle-en.png
 a5b5e1f9013690108214afe4618c07c392cced61433dbafe7890d57e20c7e3fd  session-route-05-end-en.png
 0812141d03c6543fd31d1141966aa5abec06be13929ffd2e726310a93dec9cbb  session-route-raw-fix-en.png
+5dff9ec0f6d6cd478f622449bc9cb136e973dc956a7ac235fc748b6c3d5290c8  session-recent-entry-en.png
+3ee3113814c0693a61e92f1c7374aabe0cac9d76f7c8e301007f08d48baa1a16  session-recent-replay-en.png

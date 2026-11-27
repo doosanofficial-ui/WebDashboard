@@ -153,6 +153,44 @@ final class ReplayAuditUITests: XCTestCase {
         #endif
     }
 
+    func testLatestRecordingShortcutSkipsNewerOpenRecording() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Recent recording fixture is for an isolated Simulator app only")
+        #else
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: RecoveredInstrumentFixture.bundleID)
+        // Seed the open row after startup recovery; relaunching would close it.
+        XCTAssertNotEqual(app.state, .notRunning, "Launch the isolated app before inserting the open fixture")
+        app.activate()
+        let sessions = app.tabBars.buttons["Sessions"]
+        XCTAssertTrue(sessions.waitForExistence(timeout: 12))
+        sessions.tap()
+        XCTAssertTrue(app.navigationBars["Sessions"].waitForExistence(timeout: 5))
+        let picker = app.buttons["saved-session-picker"]
+        reveal(picker, in: app)
+        picker.tap()
+        let open = app.buttons["saved-session-synthetic-unfinished-latest"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        XCTAssertTrue(open.label.hasSuffix(" · OPEN"), open.label)
+        app.buttons["Cancel"].tap()
+        for _ in 0..<4 { app.swipeDown() }
+        let recent = app.buttons["replay-latest-saved-session"]
+        XCTAssertTrue(recent.waitForExistence(timeout: 6), "The latest closed session must be directly accessible")
+        XCTAssertTrue(recent.isHittable)
+        XCTAssertTrue(recent.label.contains("DEMO"), recent.label)
+        XCTAssertFalse(recent.label.contains("OPEN"), recent.label)
+        capture(app, "SYNTHETIC-latest-closed-entry")
+        recent.tap()
+        XCTAssertTrue(app.buttons["stop-replay-header"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["REPLAY · DEMO recording"].exists)
+        XCTAssertEqual(app.staticTexts["session-replay-position"].value as? String, "5.0 of 5.0 seconds")
+        let route = app.otherElements["replay-analysis-route"]
+        XCTAssertTrue(route.staticTexts["Recorded fixes: 2"].exists, "The most recent closed route was not opened")
+        XCTAssertFalse(recent.exists)
+        capture(app, "SYNTHETIC-latest-closed-replay")
+        #endif
+    }
+
     private func openReplay(_ app: XCUIApplication) {
         openReplay(app, sessionID: RecoveredInstrumentFixture.sessionID)
     }
