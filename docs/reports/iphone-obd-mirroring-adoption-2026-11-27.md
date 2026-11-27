@@ -176,3 +176,51 @@ The remaining instrument recording, CSV and Replay path still needs
 end-to-end verification. The iPhone had a device tunnel, but the
 Mirroring capture timed out in this pass, so the app inventory above
 was not widened. This pass did not change TestFlight or CarPlay.
+
+## P0 Slice 4: Native Demo Export and Replay Core
+
+- On the owned iPhone 17 (iOS 27.0) Simulator at `6e29896`, XCTest
+  started a new DEMO recording, observed changing speed while recording,
+  added a MARK, stopped recording, selected the newly generated closed
+  session, and saved CSV via Files. The test reached the CSV success
+  assertion and observed the exporter close. The file did not exist
+  before the run. The test was interrupted after tapping Open Replay
+  to restore the one-local-Simulator resource limit.
+- The native CSV's **139 rows** match the selected session's ordered
+  SQLite rows exactly. The verifier independently decoded each of
+  34 little-endian six-byte synthetic frames and checked the ID,
+  provenance, receive timestamps, units, values, and every signal's
+  frame sequence. The recording contains one MARK, speed 65.7-75.6 km/h,
+  and engine speed 2789-3812 rpm.
+- The recovery check uses [SQLite read-only immutable mode](https://sqlite.org/uri.html)
+  on a complete backup, never the live database. [Four contract tests](../../scripts/tests/test_verify_instrument_recording_export.py)
+  cover success, a mistranslated value even when the export agrees with
+  storage, stale selection and CSV drift, and refusal of journal
+  sidecars. Reproduction command:
+
+  ```sh
+  python3 -B scripts/verify_instrument_recording_export.py <closed-backup> <native-csv> \
+    --session <observed-session-id> --started-after <test-start-epoch>
+  ```
+
+- A separate [Core replay probe](../../scripts/tests/instrument-recording-replay/Check.swift)
+  linked the previously compiled macOS Core after comparing all 107
+  source hashes to committed source. It used a separate copy of the
+  backup normalized to DELETE journal mode. Core re-exported exactly
+  the same CSV bytes. Seek 0 restored neither a future sample nor a
+  future MARK; end seek restored both sensors with original provenance
+  and the MARK. No Simulator was started for the recovery.
+- REA inspected the replay copy's SQLite schema
+  (`ev_5212cf90ebdfffdd97ce86d1d5141b6d78d10acf1c621c01e0f761260d9a7093`).
+  Craft Anything inventoried the recovered artifacts
+  (`ev_151ffbf17175f7cbdb166e16bd167aadb2756284fa11898e463388c3d48f179e`).
+  Private artifacts and checksums:
+  `~/Library/Caches/Codex/WebDashboard/instrument-recording.DRpkUBEp/`.
+
+**Scope:** native recording and CSV save are established by the saved
+file and matching database. Core Replay passed on the recovered data.
+The interrupted XCTest has no completed result bundle; native Replay
+screen capture and final assertion are **unverified**. Keep the pending
+UI test and its CI registration local until rerunning on a single
+owned Simulator without interfering with the existing device. No
+physical-device, real-vehicle, TestFlight, or CarPlay status changed.
