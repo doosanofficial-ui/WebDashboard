@@ -244,7 +244,7 @@ physical-device, real-vehicle, TestFlight, or CarPlay status changed.
   [3812.0 rpm](../verification/evidence/iphone-obd-replay-20261127/cockpit-replay-rpm-en.png),
   and [75.6 km/h](../verification/evidence/iphone-obd-replay-20261127/cockpit-replay-speed-en.png).
   The values are recorded and the raw CAN panel is read-only.
-- **Open UI defect:** the Sessions analysis default titled *Speed*
+- **Defect reproduced here; corrected in Slice 6:** the Sessions analysis default titled *Speed*
   shows zero samples while the same session has valid `demo.speed`
   data in Signals. The passing test covers signal recovery and Replay
   controls, not automatic chart signal selection. Use this captured
@@ -258,3 +258,45 @@ physical-device, real-vehicle, TestFlight, or CarPlay status changed.
   `~/Library/Caches/Codex/WebDashboard/recovered-replay-ui.66zzMDuB/`.
   These are Simulator evidence only; physical acquisition, TestFlight
   and CarPlay were unchanged in this pass.
+
+## P0 Slice 6: Recorded Signal Selection in Sessions
+
+- **Cause:** Sessions ranked widget bindings from the current dashboard
+  above the recordings. The live profile's `ws_fl` (*Speed*) did not
+  occur in the saved instrument recording; the actual speed ID was
+  `demo.speed`. Using the seek snapshot as the picker catalogue would
+  also drop signal choices before their first observations.
+- **Change:** build the picker from recorded IDs in the accepted end
+  snapshot, and keep that catalogue while seeking. Prefer dashboard
+  bindings only if the session contains the same ID; otherwise prefer
+  recorded `demo.speed` for DEMO, then a recorded signal. Both the
+  primary and comparison pickers exclude live-only IDs. Samples still
+  come strictly from the selected recorded-time window.
+- **Regression:** the same recovered 139-row DEMO session (3.930652 s)
+  was used on one iPhone 17 Simulator, iOS 27.0, English portrait,
+  default text, at 22:47 KST. SQLite independently predicts
+  34 speed observations at end and zero at start. The new UI assertion
+  failed on `f286c81` as expected (XCTest logged the failure; the stalled
+  Xcode wrapper was stopped after the suite ended). With the fix, both
+  UI tests passed; end/start/end showed 34/0/34 for the same ID.
+  All 10 `RecordedSignalComparisonTests` passed on the Swift host.
+  The full seeded database, including other fixture sessions, was
+  unchanged. The original Simulator app and its container were kept.
+- **Direct visual review:**
+  [end, 34 observations](../verification/evidence/iphone-obd-replay-20261127/cockpit-replay-chart-end-en.png)
+  shows the speed plot with the recorded-time range and km/h;
+  [start, no observations](../verification/evidence/iphone-obd-replay-20261127/cockpit-replay-chart-start-en.png)
+  shows the same selected ID and no future plot or spurious zero value.
+  The relevant plot, count, selection and controls are readable in both.
+  The lower time-control card remains scrollable; other locales, text
+  sizes and a physical iPhone were not visually verified in this slice.
+- **Provenance:** Xcode 27.0, app 0.22.5 (21), temporary Simulator-only
+  bundle; no TestFlight release. REA 6.8.0 metadata evidence
+  `ev_8f552442fbdedd99d0f3306f76f8eced7c0463dcc6dce7b9ee333bec2a60ed27`;
+  Craft Anything 0.6.1 app graph
+  `ev_0b7cea320cafc569dd90f85dd674d1ad43b4c3d03272b128245232661315591f`.
+  These identify the package, not Replay behavior. The tested
+  executable SHA-256 is
+  `8de399960a2ac0ea832bf85f3aebda1cd8537bce8bc6f54f1526d3991a7586cb`.
+  Result bundle: `speed-chart-1795787030/green.xcresult` under the
+  Slice 5 private evidence directory.

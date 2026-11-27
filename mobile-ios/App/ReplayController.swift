@@ -12,6 +12,7 @@ final class ReplayController {
     private(set) var loading = false
     private(set) var seeking = false
     private(set) var recordingMode: TelemetryRunMode?
+    private(set) var recordedSignalIDs: [String] = []
     private(set) var measurementCount = 0
     private(set) var isPlaying = false
     private(set) var playbackRate = 1.0
@@ -71,6 +72,9 @@ final class ReplayController {
             position = candidate.duration
             duration = candidate.duration
             recordingMode = saved.session.mode
+            // The end snapshot includes every recorded signal. Seeking can make
+            // samples temporarily absent, but must not change the chart choices.
+            recordedSignalIDs = state.signals.map(\.signalID)
             measurementCount = candidate.measurementCount
             return state
         } catch {
@@ -161,6 +165,7 @@ final class ReplayController {
         duration = 0
         measurementCount = 0
         recordingMode = nil
+        recordedSignalIDs = []
         loading = false
         seeking = false
     }

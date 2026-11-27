@@ -11,26 +11,8 @@ final class ReplayAuditUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: RecoveredInstrumentFixture.bundleID)
         app.launchArguments = ["--app-language", "en",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
-        app.launch()
+        openReplay(app)
         let sessions = app.tabBars.buttons["Sessions"]
-        XCTAssertTrue(sessions.waitForExistence(timeout: 12))
-        sessions.tap()
-        XCTAssertTrue(app.navigationBars["Sessions"].waitForExistence(timeout: 5))
-
-        let picker = app.buttons["saved-session-picker"]
-        reveal(picker, in: app)
-        picker.tap()
-        let selection = app.buttons["saved-session-" + RecoveredInstrumentFixture.sessionID]
-        XCTAssertTrue(selection.waitForExistence(timeout: 5))
-        XCTAssertTrue(selection.label.hasSuffix(" · DEMO"), selection.label)
-        selection.tap()
-        let replay = app.buttons["replay-saved-session"]
-        reveal(replay, in: app)
-        XCTAssertTrue(replay.isEnabled)
-        replay.tap()
-
-        XCTAssertTrue(app.buttons["stop-replay-header"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["REPLAY · DEMO recording"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Acquisition off · Recording off · No recorded GPS"].exists)
         capture(app, "SYNTHETIC-recovered-replay-session")
         app.tabBars.buttons["Signals"].tap()
@@ -84,8 +66,67 @@ final class ReplayAuditUITests: XCTestCase {
         #endif
     }
 
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+    func testRecoveredSpeedChartFollowsCursorWithoutSwitchingSignal() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Recovered fixture is for an isolated Simulator app only")
+        #else
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: RecoveredInstrumentFixture.bundleID)
+        app.launchArguments = ["--app-language", "en",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        openReplay(app)
+        let chart = app.otherElements["replay-analysis-history"]
+        // Count computed independently from SQLite over the final 60 s of this
+        // recovered recording, not from the production replay decoder.
+        let recorded = chart.staticTexts["Recorded samples: 34"]
+        XCTAssertTrue(recorded.waitForExistence(timeout: 5), "Default analysis must use the recorded speed, not the live-only lane")
+        XCTAssertTrue(chart.staticTexts["demo.speed"].exists)
+        reveal(recorded, in: app)
+        capture(app, "SYNTHETIC-recovered-speed-chart-end")
+
+        let start = app.buttons["replay-seek-start"]
+        reveal(start, in: app)
+        start.tap()
+        let zeroSamples = chart.staticTexts["Recorded samples: 0"]
+        reveal(zeroSamples, in: app, towardTop: true)
+        XCTAssertTrue(chart.staticTexts["demo.speed"].exists, "Backward seek must not switch the selected signal")
+        XCTAssertTrue(chart.staticTexts["No recorded samples in this window"].exists)
+        capture(app, "SYNTHETIC-recovered-speed-chart-start")
+
+        let end = app.buttons["replay-seek-end"]
+        reveal(end, in: app)
+        end.tap()
+        reveal(recorded, in: app, towardTop: true)
+        XCTAssertTrue(chart.staticTexts["demo.speed"].exists)
+        #endif
+    }
+
+    private func openReplay(_ app: XCUIApplication) {
+        app.launch()
+        let sessions = app.tabBars.buttons["Sessions"]
+        XCTAssertTrue(sessions.waitForExistence(timeout: 12))
+        sessions.tap()
+        XCTAssertTrue(app.navigationBars["Sessions"].waitForExistence(timeout: 5))
+
+        let picker = app.buttons["saved-session-picker"]
+        reveal(picker, in: app)
+        picker.tap()
+        let selection = app.buttons["saved-session-" + RecoveredInstrumentFixture.sessionID]
+        XCTAssertTrue(selection.waitForExistence(timeout: 5))
+        XCTAssertTrue(selection.label.hasSuffix(" · DEMO"), selection.label)
+        selection.tap()
+        let replay = app.buttons["replay-saved-session"]
+        reveal(replay, in: app)
+        XCTAssertTrue(replay.isEnabled)
+        replay.tap()
+        XCTAssertTrue(app.buttons["stop-replay-header"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["REPLAY · DEMO recording"].waitForExistence(timeout: 5))
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
+        for _ in 0..<8 where !element.isHittable {
+            if towardTop { app.swipeDown() } else { app.swipeUp() }
+        }
         XCTAssertTrue(element.isHittable, element.debugDescription)
     }
 

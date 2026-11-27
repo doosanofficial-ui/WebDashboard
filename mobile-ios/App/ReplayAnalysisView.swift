@@ -10,11 +10,12 @@ struct ReplayAnalysisView: View {
 
     private var signals: [String] {
         let configured = model.dashboardProfile?.pages.flatMap { $0.widgets.compactMap(\.signalID) } ?? []
-        let recorded = model.frame?.sig.keys.sorted() ?? []
+        let recorded = model.replayController.recordedSignalIDs
+        let recordedSet = Set(recorded)
+        let demoDefault = model.replayController.recordingMode == .demo ? ["demo.speed"] : []
         var seen = Set<String>()
-        let retained = comparisonEnabled ? comparisonSelection.availableSignalIDs : []
-        return (configured + recorded + retained).filter {
-            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && seen.insert($0).inserted
+        return (configured + demoDefault + recorded).filter {
+            recordedSet.contains($0) && !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && seen.insert($0).inserted
         }
     }
     private var currentSignal: String? {
@@ -26,11 +27,6 @@ struct ReplayAnalysisView: View {
     }
     private var comparisonEnabled: Bool {
         comparisonSelection.sessionID == model.replayController.sessionID && comparisonSelection.secondarySignalID != nil
-    }
-    private var comparisonCandidateIDs: [String] {
-        guard let snapshot = model.replayController.snapshot, !model.replayController.loading else { return [] }
-        let configured = model.dashboardProfile?.pages.flatMap { $0.widgets.compactMap(\.signalID) } ?? []
-        return configured + snapshot.signals.map(\.signalID).sorted()
     }
     private var comparison: RecordedSignalComparison? {
         guard comparisonEnabled, let sessionID = model.replayController.sessionID,
@@ -55,7 +51,7 @@ struct ReplayAnalysisView: View {
                 Picker(AppLocalization.text("Compare with"), selection: Binding<String?>(get: {
                     comparisonEnabled ? comparisonSelection.secondarySignalID : nil
                 }, set: {
-                    comparisonSelection.observe(sessionID: model.replayController.sessionID, signalIDs: comparisonCandidateIDs)
+                    comparisonSelection.observe(sessionID: model.replayController.sessionID, signalIDs: signals)
                     selectedSignalID = signal
                     comparisonSelection.selectSecondary($0, primarySignalID: signal)
                 })) {
@@ -98,9 +94,9 @@ struct ReplayAnalysisView: View {
         .accessibilityIdentifier("session-replay-analysis")
         .onChange(of: model.replayController.sessionID) { _, newSessionID in
             selectedSignalID = nil
-            comparisonSelection.observe(sessionID: newSessionID, signalIDs: comparisonCandidateIDs)
+            comparisonSelection.observe(sessionID: newSessionID, signalIDs: signals)
         }
-        .onChange(of: comparisonCandidateIDs, initial: true) { _, ids in
+        .onChange(of: signals, initial: true) { _, ids in
             comparisonSelection.observe(sessionID: model.replayController.sessionID, signalIDs: ids)
         }
     }
