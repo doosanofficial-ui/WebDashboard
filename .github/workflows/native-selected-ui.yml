@@ -18,7 +18,7 @@ concurrency:
   group: ${{ inputs.help_only && 'native-help4' || inputs.numeric_only && 'native-numeric2' || 'native-selected-ui21' }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  # Select the original21 cases or only its unexecuted Help4 group.
+  # Select all 23 cases, only Help, or only Numeric. Keep artifact IDs stable.
   # Existing runner deadlines, exact-SHA Seed and independent UI gates stay intact.
   seed:
     if: github.ref == 'refs/heads/main'

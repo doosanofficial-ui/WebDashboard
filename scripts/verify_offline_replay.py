@@ -36,7 +36,9 @@ APP_CONTAINER_TIMEOUT_SECONDS = 180  # communicate wait; launch/recording/cleanu
 SE_APP_BUILD_TIMEOUT_SECONDS = 900  # Finite SE-only candidate after late progress at the600-second stop.
 
 
-# Explicit, disjoint 10 + 1 + 12 + 2 + 4 + 1 + 1 selectors. The two numeric
+FULL_UI_TEST_COUNT = 33
+
+# Explicit, disjoint 10 + 1 + 14 + 2 + 4 + 1 + 1 selectors. The two numeric
 # recovery cases have their own layout shard without dropping tests or raising deadlines.
 TEST_GROUPS = {'replay': ['TelemetryUITests/OfflineReplayUITests/testSessionReplayShowsAnalysisAndSynchronizedRecordedTime',
             'TelemetryUITests/OfflineReplayUITests/testRecordedSignalHistoryContainsOnlySelectedTimePrefix',
@@ -60,7 +62,9 @@ TEST_GROUPS = {'replay': ['TelemetryUITests/OfflineReplayUITests/testSessionRepl
             'TelemetryUITests/UIClarityUITests/testSingleInstantRecordingExplainsUnavailableTimeNavigation',
             'TelemetryUITests/TelemetryUITests/testMeasurementExportControlIsVisible',
             'TelemetryUITests/TelemetryUITests/testMeasurementCSVExportControlIsVisible',
-            'TelemetryUITests/SmallViewportStatusUIRegression/testStatusAndEditingHelpRemainAccessibleAtMaximumText'],
+            'TelemetryUITests/SmallViewportStatusUIRegression/testStatusAndEditingHelpRemainAccessibleAtMaximumText',
+            'TelemetryUITests/UIClarityUITests/testDisconnectedCockpitOffersSetupAndSyntheticDemo',
+            'TelemetryUITests/UIClarityUITests/testSyntheticCockpitTrendsContinueAcrossViewSwitch'],
  'layout-numeric': ['TelemetryUITests/DashboardEditingUITests/testSelectedCardKeepsConfigurationAvailableOnDemand',
                     'TelemetryUITests/SmallViewportUIRegression/testSmallViewportLiveAndEditorReachability']}
 
@@ -120,9 +124,9 @@ def verify_group_results(root):
             raise ValueError(f"Missing/invalid successful group completion: {group}")
         verify_summary(json.loads((root / group / "summary.json").read_text()), len(tests))
         executed.extend(tests)
-    if len(executed) != 31 or len(set(executed)) != 31:
-        raise ValueError("Expected exactly 31 disjoint UI tests")
-    print(f"OFFLINE REPLAY FULL GATE PASS: 31 tests across {len(TEST_GROUPS)} groups, zero failures/skips")
+    if len(executed) != FULL_UI_TEST_COUNT or len(set(executed)) != FULL_UI_TEST_COUNT:
+        raise ValueError(f"Expected exactly {FULL_UI_TEST_COUNT} disjoint UI tests")
+    print(f"OFFLINE REPLAY FULL GATE PASS: {FULL_UI_TEST_COUNT} tests across {len(TEST_GROUPS)} groups, zero failures/skips")
 
 
 def phase_resource_snapshot():
@@ -856,7 +860,7 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--se-viewport", action="store_true",
                            help="Re-execute the two viewport tests on iPhone SE (3rd generation), iOS 27.x only")
-    selection.add_argument("--group", choices=TEST_GROUPS, help="Disjoint portion of the full 31-test CI gate")
+    selection.add_argument("--group", choices=TEST_GROUPS, help="Disjoint portion of the full UI CI gate")
     selection.add_argument("--only-test", choices=["background-export-lifecycle", "active-slider-drag", "ui-clarity", "single-instant", "large-text", "recorded-history", "recorded-route", "native-save-reentry", "native-export-dismissal", "help-capture", "help-ko-landscape", "replay-speed", "analysis-sync", "seeded-picker", "setup-adapter-entry", "signal-dashboard", "profile-files", "invalid-custom-pid", "setup-replay-stop"],
                         help="Run one new native lifecycle test; default executes all twenty-five UI regressions")
     args = parser.parse_args()
@@ -885,7 +889,8 @@ def main():
         selected_tests = ["-only-testing:TelemetryUITests/CustomPIDUITests/testInvalidHexRequestIsRejectedBeforeAnyVehicleAction"]
     if args.only_test == "setup-replay-stop":
         selected_tests = ["-only-testing:TelemetryUITests/SetupReplaySafetyUITests/testSetupStopIsDisabledDuringReplay"]
-    expected_count = 2 if args.only_test == "native-save-reentry" else 5 if args.only_test == "ui-clarity" else 1 if args.only_test else 31
+    clarity_count = sum(test.startswith("TelemetryUITests/UIClarityUITests/") for test in TEST_GROUPS["layout"])
+    expected_count = 2 if args.only_test == "native-save-reentry" else clarity_count if args.only_test == "ui-clarity" else 1 if args.only_test else FULL_UI_TEST_COUNT
     if args.only_test == "help-capture":
         selected_tests = ["-only-testing:" + test for test in HELP_CAPTURE_TESTS]
         expected_count = 2

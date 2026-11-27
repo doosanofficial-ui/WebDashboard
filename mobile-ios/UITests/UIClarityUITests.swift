@@ -69,6 +69,58 @@ final class UIClarityUITests: XCTestCase {
         XCTAssertFalse(rpm.exists)
     }
 
+    func testSyntheticCockpitTrendsContinueAcrossViewSwitch() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        launchPortrait(app)
+
+        let start = app.buttons["cockpit-start-demo"]
+        let switchView = app.buttons["cockpit-switch-demo-display"]
+        let speedDial = app.staticTexts["cockpit-demo-speed-value"]
+        let rpmDial = app.staticTexts["cockpit-demo-rpm-value"]
+        let speedSamples = app.staticTexts["cockpit-trend-speed-count"]
+        let rpmSamples = app.staticTexts["cockpit-trend-rpm-count"]
+
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        start.tap()
+        XCTAssertTrue(speedDial.waitForExistence(timeout: 5))
+        XCTAssertTrue(switchView.waitForExistence(timeout: 5))
+        switchView.tap()
+
+        XCTAssertTrue(speedSamples.waitForExistence(timeout: 5))
+        XCTAssertTrue(rpmSamples.exists)
+        XCTAssertTrue(app.staticTexts["Speed trend"].exists)
+        XCTAssertTrue(app.staticTexts["RPM trend"].exists)
+        XCTAssertFalse(speedDial.exists)
+        let activeTraces = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (Int(speedSamples.label) ?? 0) >= 10 && (Int(rpmSamples.label) ?? 0) >= 10
+        }, object: speedSamples)
+        XCTAssertEqual(XCTWaiter.wait(for: [activeTraces], timeout: 8), .completed)
+        let beforeSpeed = try XCTUnwrap(Int(speedSamples.label))
+        let beforeRPM = try XCTUnwrap(Int(rpmSamples.label))
+        screenshot(app, "Cockpit-synthetic-trends")
+
+        switchView.tap()
+        XCTAssertTrue(speedDial.waitForExistence(timeout: 5))
+        XCTAssertTrue(rpmDial.exists)
+        XCTAssertFalse(speedSamples.exists)
+        switchView.tap()
+        let continued = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (Int(speedSamples.label) ?? 0) > beforeSpeed && (Int(rpmSamples.label) ?? 0) > beforeRPM
+        }, object: speedSamples)
+        XCTAssertEqual(XCTWaiter.wait(for: [continued], timeout: 8), .completed)
+
+        app.buttons["cockpit-stop-demo"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(speedSamples.exists)
+        XCTAssertFalse(rpmSamples.exists)
+        start.tap()
+        XCTAssertTrue(speedDial.waitForExistence(timeout: 5), "A new Demo must start in the gauge view.")
+        XCTAssertFalse(speedSamples.exists)
+        app.buttons["cockpit-stop-demo"].tap()
+    }
+
     // Static/disabled elements need geometry, not hittability. Scroll in the
     // target's direction so a small viewport cannot overshoot it indefinitely.
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {

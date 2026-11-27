@@ -602,3 +602,10 @@
 "Stop demo" = "데모 종료";
 "Vehicle speed" = "차량 속도";
 "Engine RPM" = "엔진 회전수";
+"Show gauges" = "계기 보기";
+"Show trends" = "추세 보기";
+"Last 60 seconds" = "최근 60초";
+"Speed trend" = "속도 추세";
+"RPM trend" = "RPM 추세";
+"Samples" = "샘플";
+"Waiting for samples" = "샘플 대기 중";

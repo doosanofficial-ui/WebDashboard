@@ -7,6 +7,7 @@ struct LiveCockpitView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingReplayDetails = false
     @State private var showingDemoPreview = false
+    @State private var showingDemoTrends = false
     @Bindable var model: TelemetryModel
     @Binding var editorPresented: Bool
     @Binding var selectedPageID: String?
@@ -23,9 +24,26 @@ struct LiveCockpitView: View {
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(TelemetryTheme.warning)
                             Spacer()
+                            Button {
+                                showingDemoTrends.toggle()
+                            } label: {
+                                Label(AppLocalization.text(showingDemoTrends ? "Show gauges" : "Show trends"),
+                                      systemImage: showingDemoTrends ? "gauge.with.dots.needle.67percent" : "chart.xyaxis.line")
+                                    .labelStyle(.iconOnly)
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("cockpit-switch-demo-display")
                             cockpitStartActions
                         }
-                        demoInstrumentPanel(at: .now)
+                        if showingDemoTrends {
+                            let now = Date.now
+                            DemoInstrumentTrends(points: model.points, now: now,
+                                speedFresh: signalDataIsFresh("demo.speed", at: now, fallback: false),
+                                rpmFresh: signalDataIsFresh("demo.rpm", at: now, fallback: false))
+                        } else {
+                            demoInstrumentPanel(at: .now)
+                        }
                     } else {
                         connectionStrip(at: displayDate)
                         cockpitStartActions
@@ -70,7 +88,10 @@ struct LiveCockpitView: View {
             }
         }
         .onChange(of: model.runMode) { _, mode in
-            if mode != .demo { showingDemoPreview = false }
+            if mode != .demo {
+                showingDemoPreview = false
+                showingDemoTrends = false
+            }
         }
     }
 

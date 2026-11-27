@@ -48,6 +48,8 @@ class LayoutRunnerBudgetTests(unittest.TestCase):
         "TelemetryUITests/TelemetryUITests/testMeasurementCSVExportControlIsVisible",
         "TelemetryUITests/SmallViewportUIRegression/testSmallViewportLiveAndEditorReachability",
         "TelemetryUITests/SmallViewportStatusUIRegression/testStatusAndEditingHelpRemainAccessibleAtMaximumText",
+        "TelemetryUITests/UIClarityUITests/testDisconnectedCockpitOffersSetupAndSyntheticDemo",
+        "TelemetryUITests/UIClarityUITests/testSyntheticCockpitTrendsContinueAcrossViewSwitch",
     ]
 
     numeric_tests = [layout_tests[0], layout_tests[12]]
@@ -236,7 +238,7 @@ class LayoutRunnerBudgetTests(unittest.TestCase):
                 self.assertEqual(selected_minutes, 95 if group in {"layout", "layout-numeric"} else 85)
 
     def test_actual_layout_command_gets_1800_seconds_and_other_selections_keep_1200(self):
-        cases = [(["--group", "layout"], 1800, 12), (["--group", "layout-numeric"], 1800, 2)]
+        cases = [(["--group", "layout"], 1800, 14), (["--group", "layout-numeric"], 1800, 2)]
         cases += [(["--group", group], 1200, count) for group, count in
                   [("replay", 10), ("replay-route", 1), ("help", 4), ("help-max-en", 1), ("help-max-ko", 1)]]
         cases += [([], 1200, 8), (["--se-viewport"], 1200, 2)]

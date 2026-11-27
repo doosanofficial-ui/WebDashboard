@@ -602,3 +602,10 @@
 "Stop demo" = "Stop demo";
 "Vehicle speed" = "Vehicle speed";
 "Engine RPM" = "Engine RPM";
+"Show gauges" = "Show gauges";
+"Show trends" = "Show trends";
+"Last 60 seconds" = "Last 60 seconds";
+"Speed trend" = "Speed trend";
+"RPM trend" = "RPM trend";
+"Samples" = "Samples";
+"Waiting for samples" = "Waiting for samples";

@@ -1,0 +1,2 @@
+0eec9a6f2a97c6c6f246a18bc6fb7d711ef9a094625aaef2ae153a05b37a273a  cockpit-gauges-en.png
+01f3ef5408262766bf1dac65d5fb259388d13c52babcd1ef8c0a9ef0474a2ffd  cockpit-trends-en.png

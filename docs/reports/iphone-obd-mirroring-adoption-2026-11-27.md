@@ -143,3 +143,36 @@ Next: show an actual Demo trend from these samples, verify the iPhone
 record/export/replay sequence, and compare more than one artwork source
 on the same fixture. The physical TestFlight build, vehicle acquisition,
 and CarPlay were unchanged in this slice.
+
+## P0 Slice 3: Live Demo Trends
+
+- The Demo header toggles between instrument dials and independent speed
+  and RPM traces. Both charts use the existing local sample buffer and
+  show the units and sample count. They show at most 60 seconds, use
+  the actual point timestamps, and do not turn missing values into zeroes
+  or connect segments across acquisition gaps over 0.5 seconds.
+- The targeted RED failed on the missing toggle. The verified candidate
+  passed both iPhone 17 (iOS 27.0) Simulator tests in English portrait at
+  default text. The test observed both sample counts grow after a chart
+  to gauge to chart round trip, then confirmed that a new Demo starts
+  in the gauge view. The [trend capture](../verification/evidence/iphone-obd-trends-20261127/cockpit-trends-en.png)
+  and [gauge capture](../verification/evidence/iphone-obd-trends-20261127/cockpit-gauges-en.png)
+  were directly inspected. Both traces, separate axes and the data-gap
+  boundary were visible. No physical acquisition was performed.
+- Native chart primitives follow [Apple's Swift Charts documentation](https://developer.apple.com/documentation/Charts/Creating-a-chart-using-Swift-Charts).
+  REA bundle metadata evidence:
+  `ev_09d422c827f5ec8e21f3530dda8678436bd367266bbbf8c3dd1da8f139d3208d`.
+  Craft Anything bundle graph:
+  `ev_b1911f7a2e673ea8bfb2f5983e84d28600369dfa29b7a8dfc40f0339a77b9bbb`.
+  These describe the tested Simulator bundle, not a physical install.
+  Local test receipts: `~/Library/Caches/Codex/WebDashboard/demo-trends.CdNW4Frh/`.
+- The preceding [native reliability run](https://github.com/doosanofficial-ui/WebDashboard/actions/runs/46002664324)
+  caught an unassigned cockpit test as well as the separately deferred
+  actual Help provenance check. Both cockpit tests are now in the
+  existing layout partition; 33 tests across seven groups are required.
+  No Help validation or runner timeout was removed.
+
+The remaining instrument recording, CSV and Replay path still needs
+end-to-end verification. The iPhone had a device tunnel, but the
+Mirroring capture timed out in this pass, so the app inventory above
+was not widened. This pass did not change TestFlight or CarPlay.

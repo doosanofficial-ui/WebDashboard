@@ -102,14 +102,14 @@ class ReplayGroupTests(unittest.TestCase):
                     self.assertNotEqual(failed.returncode, 0)
                     self.assertNotIn("FULL GATE PASS", failed.stdout)
 
-    def test_partition_is_disjoint_and_covers_all_31_language_tests(self):
+    def test_partition_is_disjoint_and_covers_all_selected_suites(self):
         root = Path(__file__).resolve().parents[2] / "mobile-ios/UITests"
         expected = set()
         for suite in ("OfflineReplayUITests", "UIClarityUITests", "DashboardEditingUITests", "SmallViewportUIRegression", "SmallViewportStatusUIRegression", "LocalizationHelpUITests"):
             expected.update("TelemetryUITests/" + suite + "/" + name for name in re.findall(r"func (test\w+)\(", (root / (suite + ".swift")).read_text()))
         expected.update("TelemetryUITests/TelemetryUITests/" + name for name in ("testMeasurementExportControlIsVisible", "testMeasurementCSVExportControlIsVisible"))
         replay, layout = runner.TEST_GROUPS["replay"], runner.TEST_GROUPS["layout"]
-        self.assertEqual((len(replay), len(layout)), (10, 12))
+        self.assertEqual((len(replay), len(layout)), (10, 14))
         numeric = runner.TEST_GROUPS.get("layout-numeric")
         self.assertEqual(numeric, [
             "TelemetryUITests/DashboardEditingUITests/testSelectedCardKeepsConfigurationAvailableOnDemand",
@@ -128,12 +128,12 @@ class ReplayGroupTests(unittest.TestCase):
             self.assertEqual(runner.TEST_GROUPS[group], ['TelemetryUITests/LocalizationHelpUITests/testEveryGuideAtMaximumTextShowsWholeNumberedImageAndClosesZoomIn' + suffix])
             maximum.extend(runner.TEST_GROUPS[group])
         all_tests = [test for group in runner.TEST_GROUPS.values() for test in group]
-        self.assertEqual(len(all_tests), 31)
-        self.assertEqual(len(set(all_tests)), 31)
+        self.assertEqual(len(all_tests), 33)
+        self.assertEqual(len(set(all_tests)), 33)
         self.assertFalse(set(help_tests) & set(maximum))
         self.assertFalse((set(replay)|set(layout)) & (set(help_tests)|set(maximum)))
         self.assertEqual(set(all_tests), expected)
-        self.assertEqual(len(expected), 31)
+        self.assertEqual(len(expected), 33)
 
     def test_aggregate_requires_both_exact_groups_and_clean_counters(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -192,7 +192,7 @@ class ReplayGroupTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.verify_group_results(root)
 
-    def test_selected_workflow_preserves_all_21_cases_including_numeric_group(self):
+    def test_selected_workflow_preserves_all_cases_including_numeric_group(self):
         workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/native-selected-ui.yml').read_text()
         selected = re.search(r"fromJSON\(inputs.help_only && '([^']+)' \|\| inputs.numeric_only && '([^']+)' \|\| '([^']+)'", workflow)
         self.assertIsNotNone(selected)
@@ -202,7 +202,7 @@ class ReplayGroupTests(unittest.TestCase):
         groups = json.loads(selected.group(3))
         self.assertEqual(groups, ["replay-route", "layout", "layout-numeric", "help", "help-max-en", "help-max-ko"])
         tests = [test for group in groups for test in runner.TEST_GROUPS[group]]
-        self.assertEqual((len(tests), len(set(tests))), (21, 21))
+        self.assertEqual((len(tests), len(set(tests))), (23, 23))
 
     def test_missing_skipped_or_duplicated_route_cannot_pass_aggregate(self):
         self.assertIn('replay-route', runner.TEST_GROUPS)
