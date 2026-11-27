@@ -139,3 +139,11 @@ Hosted96/96 and combined UI1/1 are automated results, separate from these pixel 
 | Help-signals-ko-2 | [Actual PNG](../mobile-ios/App/Resources/HelpScreenshots/Help-signals-ko-2.png) | 2026-11-17T22:39:59.549143+09:00;561bbb55;owned Simulator | Primary, before adoption | Raw diagnostic response and stale-filter badge visible;53.0 percent explicitly DEMO Replay/recorded/freshness unknown, read-only payload and receive-vs-bus-time disclaimer legible. Lower developer-row continuation is partial; no physical SOC/CAN success claim. | PASS for anchored target | Directly opened/reconciled |
 
 Unverified: no unopened cited PNGs. Packaged Help-viewer/max-text/landscape acceptance is separate from these target captures and is not claimed here. Physical iPhone, real BLE/GPS/vehicle acquisition, recording/export completion and CarPlay runtime are NOT TESTED. Default fixture disabled controls and partial unrelated scroll-under regions are explicitly noted, not hidden or promoted to all-UI success. The owned capture Simulator was shutdown/deleted; shared recording Simulator and VPN GUI/103/105 were untouched. No security prompt was approved.
+
+## 2026-11-27 Sessions GPS Replay
+
+See the [capture and verification record](reports/iphone-obd-mirroring-adoption-2026-11-27.md#p1-slice-7-recorded-gps-route-and-status)
+for source/build identity, four directly reviewed images and the
+Simulator-only result. The route and header agree at 0, 2.5 and 5
+seconds; the raw details preserve the rejected fix. This does not
+qualify the whole Sessions layout or physical-device GPS.

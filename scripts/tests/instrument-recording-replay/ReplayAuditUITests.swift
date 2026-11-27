@@ -101,7 +101,63 @@ final class ReplayAuditUITests: XCTestCase {
         #endif
     }
 
+    func testRecordedRouteShowsAcceptedTimeAndRetainsRejectedRawFix() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Recorded route fixture is for an isolated Simulator app only")
+        #else
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: RecoveredInstrumentFixture.bundleID)
+        app.launchArguments = ["--app-language", "en",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        openReplay(app, sessionID: "offline-route-fixture")
+        let route = app.otherElements["replay-analysis-route"]
+        let fixes = route.staticTexts["Recorded fixes: 2"]
+        let quality = route.staticTexts["Latest recorded fix not plottable"]
+        reveal(quality, in: app)
+        XCTAssertTrue(fixes.isHittable)
+        XCTAssertTrue(app.staticTexts["Acquisition off · Recording off · Latest recorded fix not plottable"].exists,
+                      "Replay header must distinguish a rejected raw fix from absent GPS")
+        capture(app, "SYNTHETIC-session-route-05-end")
+
+        let details = route.buttons["Recorded history details"]
+        reveal(details, in: app, towardTop: true)
+        details.tap()
+        XCTAssertTrue(app.staticTexts["3 raw GPS rows · selected 5.0 seconds"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Original source epoch: 704.1"].exists)
+        XCTAssertTrue(app.staticTexts["Recorded horizontal accuracy: -1.0 m"].exists)
+        capture(app, "SYNTHETIC-session-route-raw-fix")
+        app.buttons["Done"].tap()
+
+        let input = app.textFields["replay-seek-seconds"]
+        reveal(input, in: app)
+        input.tap()
+        input.typeText("2.5")
+        XCTAssertEqual(input.value as? String, "2.5")
+        let go = app.buttons["replay-seek-go"]
+        XCTAssertTrue(go.isHittable)
+        go.tap()
+        XCTAssertTrue(app.staticTexts["2.5 / 5.0 seconds"].waitForExistence(timeout: 5))
+        reveal(route.staticTexts["Recorded fixes: 1"], in: app, towardTop: true)
+        XCTAssertFalse(quality.exists)
+        XCTAssertTrue(app.staticTexts["Acquisition off · Recording off · Recorded GPS"].exists)
+        XCTAssertTrue(route.staticTexts["Recorded positions · not current position"].exists)
+        capture(app, "SYNTHETIC-session-route-02-middle")
+
+        let start = app.buttons["replay-seek-start"]
+        reveal(start, in: app)
+        start.tap()
+        reveal(route.staticTexts["Recorded fixes: 0"], in: app, towardTop: true)
+        XCTAssertTrue(route.staticTexts["No plottable recorded fixes at this time"].exists)
+        XCTAssertTrue(app.staticTexts["Acquisition off · Recording off · No recorded GPS"].exists)
+        capture(app, "SYNTHETIC-session-route-00-start")
+        #endif
+    }
+
     private func openReplay(_ app: XCUIApplication) {
+        openReplay(app, sessionID: RecoveredInstrumentFixture.sessionID)
+    }
+
+    private func openReplay(_ app: XCUIApplication, sessionID: String) {
         app.launch()
         let sessions = app.tabBars.buttons["Sessions"]
         XCTAssertTrue(sessions.waitForExistence(timeout: 12))
@@ -111,7 +167,7 @@ final class ReplayAuditUITests: XCTestCase {
         let picker = app.buttons["saved-session-picker"]
         reveal(picker, in: app)
         picker.tap()
-        let selection = app.buttons["saved-session-" + RecoveredInstrumentFixture.sessionID]
+        let selection = app.buttons["saved-session-" + sessionID]
         XCTAssertTrue(selection.waitForExistence(timeout: 5))
         XCTAssertTrue(selection.label.hasSuffix(" · DEMO"), selection.label)
         selection.tap()

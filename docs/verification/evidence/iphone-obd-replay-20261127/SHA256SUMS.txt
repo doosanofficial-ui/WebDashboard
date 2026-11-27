@@ -3,3 +3,7 @@ b5f2103ee8f8e1d0a6181860e34489b8ed98c08b0f64001447048cc11c1aa312  cockpit-replay
 5305802bde1d941bac84ac1155e7356719f5cd90931f2d9945198b2747d9e3e8  cockpit-replay-speed-en.png
 07d6b41888b6f5a9540ba90c28a52ff772a8adbbf17f638796e1152845224133  cockpit-replay-chart-end-en.png
 36ae84c80c90d7ac9f7af7c15730bc6dd036aa0f9eca99244e3ca2e0c2589de2  cockpit-replay-chart-start-en.png
+a5f85f6faf61051e66d23ea1ce6c1587d34c25a758b9bf83e0e5369493b8f64c  session-route-00-start-en.png
+5a713602b34589f8a3192deb0cf44f29d0e7f11dbbcf7e6a83190842329a4e12  session-route-02-middle-en.png
+a5b5e1f9013690108214afe4618c07c392cced61433dbafe7890d57e20c7e3fd  session-route-05-end-en.png
+0812141d03c6543fd31d1141966aa5abec06be13929ffd2e726310a93dec9cbb  session-route-raw-fix-en.png
