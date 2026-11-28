@@ -72,7 +72,8 @@ struct ReplayAnalysisView: View {
                                 .foregroundStyle(TelemetryTheme.mutedText)
                         }
                     } else {
-                        RecordedSignalHistoryView(title: label(signal), history: model.replayController.recordedHistory(for: signal))
+                        RecordedSignalHistoryView(title: label(signal), history: model.replayController.recordedHistory(for: signal),
+                            allowsSampleInspection: true)
                             .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? nil : 240)
                     }
                 }

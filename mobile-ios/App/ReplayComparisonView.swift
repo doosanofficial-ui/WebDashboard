@@ -16,7 +16,7 @@ struct ReplayComparisonView: View {
             ForEach(comparison.series) { series in
                 VStack(alignment: .leading, spacing: 4) {
                     RecordedSignalHistoryView(title: titles[series.signalID] ?? series.signalID,
-                        history: series.history, comparisonObservations: true)
+                        history: series.history, comparisonObservations: true, allowsSampleInspection: true)
                         .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? nil : 280)
                     // This belongs to the accepted cursor snapshot, not every plotted row.
                     Text(AppLocalization.text("Cursor state quality") + ": " +

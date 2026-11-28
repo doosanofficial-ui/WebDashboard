@@ -263,6 +263,55 @@ final class ReplayAuditUITests: XCTestCase {
         #endif
     }
 
+    func testReplaySampleSliderInspectsRecordedRowsWithoutSeeking() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Recorded chart fixture is for an isolated Simulator app only")
+        #else
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: RecoveredInstrumentFixture.bundleID)
+        app.launchArguments = ["--app-language", "en",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        openReplay(app, sessionID: "offline-seek-fixture")
+        let chart = app.otherElements["replay-analysis-history"]
+        reveal(chart.staticTexts["Recorded samples: 2"], in: app)
+        let value = chart.staticTexts["recorded-sample-value"]
+        let time = chart.staticTexts["recorded-sample-seconds"]
+        let cursor = app.staticTexts["session-replay-position"]
+        XCTAssertEqual(cursor.value as? String, "5.0 of 5.0 seconds")
+        let picker = chart.sliders["recorded-sample-slider"]
+        reveal(picker, in: app)
+        picker.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertTrue(value.waitForExistence(timeout: 4), "Sample slider must reveal the last stored row")
+        XCTAssertEqual(value.label, "53.0 percent")
+        XCTAssertEqual(time.label, "4.000 s")
+        captureInspectedSample(chart, in: app, named: "SYNTHETIC-inspected-latest-with-slider")
+        picker.adjust(toNormalizedSliderPosition: 0)
+        XCTAssertEqual(value.label, "48.5 percent")
+        XCTAssertEqual(time.label, "1.000 s")
+        captureInspectedSample(chart, in: app, named: "SYNTHETIC-inspected-first-with-slider")
+        XCTAssertEqual(cursor.value as? String, "5.0 of 5.0 seconds")
+        let start = app.buttons["replay-seek-start"]
+        reveal(start, in: app)
+        start.tap()
+        reveal(chart.staticTexts["Recorded samples: 0"], in: app, towardTop: true)
+        XCTAssertFalse(value.exists, "A seek before every sample must clear its readout")
+        #endif
+    }
+
+    private func captureInspectedSample(_ chart: XCUIElement, in app: XCUIApplication, named name: String) {
+        let title = chart.staticTexts["HV SOC fixture"]
+        let visibleTop = app.navigationBars.firstMatch.frame.maxY
+        if !title.isHittable || title.frame.minY < visibleTop {
+            let from = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.46))
+            let to = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.71))
+            from.press(forDuration: 0.04, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(title.isHittable && title.frame.minY >= visibleTop, "Evidence must include the chart title")
+        let value = chart.staticTexts["recorded-sample-value"]
+        XCTAssertTrue(value.isHittable && value.frame.maxY < app.tabBars.firstMatch.frame.minY)
+        capture(app, name)
+    }
+
     private func openReplay(_ app: XCUIApplication) {
         openReplay(app, sessionID: RecoveredInstrumentFixture.sessionID)
     }

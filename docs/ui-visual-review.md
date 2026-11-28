@@ -195,3 +195,10 @@ See the [compact editor evidence and verification record](reports/iphone-obd-mir
 In the tested English default-text landscape window, the selected
 card and its resize handle fit above the next scrollable row, and
 the inspector stays beside the selected and resized cards.
+
+## 2026-11-28 Replay Sample Readout
+
+The [original sample inspection record](reports/iphone-obd-mirroring-adoption-2026-11-27.md#p1-slice-10-inspect-original-replay-samples)
+has two directly inspected synthetic screenshots from the same
+portrait Simulator run. The visible graph, highlighted point, sample
+unit and time, and separate playhead match the functional assertions.

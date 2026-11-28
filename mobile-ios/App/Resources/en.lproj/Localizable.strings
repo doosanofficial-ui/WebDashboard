@@ -159,6 +159,9 @@
 "multiple units" = "multiple units";
 "no unit" = "no unit";
 "Historical freshness unknown" = "Historical freshness unknown";
+"Inspected sample" = "Inspected sample";
+"Inspect sample" = "Inspect sample";
+"Choose a sample to inspect" = "Choose a sample to inspect";
 "Latest 600 original samples are shown" = "Latest 600 original samples are shown";
 "Recorded sources changed · lines separated" = "Recorded sources changed · lines separated";
 "Lines connect recorded observations. Original measurement times and units are preserved." = "Lines connect recorded observations. Original measurement times and units are preserved.";

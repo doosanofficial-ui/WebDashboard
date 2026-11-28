@@ -4,14 +4,18 @@ import TelemetryCore
 
 struct RecordedSignalHistoryView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var inspectedSampleID: MeasurementReplay.RecordedMeasurementID?
     let title: String
     let history: MeasurementReplay.SignalHistory?
     let comparisonObservations: Bool
+    let allowsSampleInspection: Bool
 
-    init(title: String, history: MeasurementReplay.SignalHistory?, comparisonObservations: Bool = false) {
+    init(title: String, history: MeasurementReplay.SignalHistory?, comparisonObservations: Bool = false,
+         allowsSampleInspection: Bool = false) {
         self.title = title
         self.history = history
         self.comparisonObservations = comparisonObservations
+        self.allowsSampleInspection = allowsSampleInspection
     }
 
     var body: some View {
@@ -42,6 +46,9 @@ struct RecordedSignalHistoryView: View {
                     }
                 }
                 Text(AppLocalization.text("Historical freshness unknown")).font(.caption2).foregroundStyle(TelemetryTheme.mutedText)
+                if allowsSampleInspection, units.count == 1, let history, !history.samples.isEmpty {
+                    sampleReadout(history)
+                }
             }
         } details: {
             VStack(alignment: .leading, spacing: 12) {
@@ -59,19 +66,71 @@ struct RecordedSignalHistoryView: View {
                 }
             }
         }
+        .onChange(of: history?.endSeconds) { _, _ in inspectedSampleID = nil }
+        .onChange(of: history?.samples.last?.id) { _, _ in inspectedSampleID = nil }
+    }
+
+    private var inspectedSample: MeasurementReplay.RecordedSignalPoint? {
+        guard allowsSampleInspection, let inspectedSampleID else { return nil }
+        return history?.samples.first { $0.id == inspectedSampleID }
     }
 
     private func historyChart(_ history: MeasurementReplay.SignalHistory) -> some View {
-        Chart(history.samples) { point in
-            if !comparisonObservations {
-                LineMark(x: .value("Recorded seconds", point.elapsedSeconds), y: .value("Value", point.value),
-                         series: .value("Recorded source segment", point.sourceSegment))
+        Chart {
+            ForEach(history.samples) { point in
+                if !comparisonObservations {
+                    LineMark(x: .value("Recorded seconds", point.elapsedSeconds), y: .value("Value", point.value),
+                             series: .value("Recorded source segment", point.sourceSegment))
+                        .foregroundStyle(TelemetryTheme.accent)
+                }
+                PointMark(x: .value("Recorded seconds", point.elapsedSeconds), y: .value("Value", point.value))
                     .foregroundStyle(TelemetryTheme.accent)
             }
-            PointMark(x: .value("Recorded seconds", point.elapsedSeconds), y: .value("Value", point.value))
-                .foregroundStyle(TelemetryTheme.accent)
+            if let sample = inspectedSample {
+                RuleMark(x: .value("Recorded seconds", sample.elapsedSeconds))
+                    .foregroundStyle(TelemetryTheme.warning.opacity(0.75))
+                    .lineStyle(StrokeStyle(dash: [4, 4]))
+                PointMark(x: .value("Recorded seconds", sample.elapsedSeconds), y: .value("Value", sample.value))
+                    .symbolSize(100)
+                    .foregroundStyle(TelemetryTheme.warning)
+            }
         }
         .chartXScale(domain: history.startSeconds...(history.endSeconds > history.startSeconds ? history.endSeconds : history.startSeconds + 1))
+    }
+
+    private func sampleReadout(_ history: MeasurementReplay.SignalHistory) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let sample = inspectedSample {
+                Text(AppLocalization.text("Inspected sample"))
+                    .font(.caption2.weight(.semibold)).foregroundStyle(TelemetryTheme.warning)
+                Text(sample.unit.isEmpty ? String(sample.value) : "\(sample.value) \(sample.unit)")
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .accessibilityIdentifier("recorded-sample-value")
+                Text(String(format: "%.3f s", sample.elapsedSeconds))
+                    .font(.caption.monospacedDigit()).foregroundStyle(TelemetryTheme.mutedText)
+                    .accessibilityIdentifier("recorded-sample-seconds")
+            } else {
+                Text(AppLocalization.text("Choose a sample to inspect"))
+                    .font(.caption).foregroundStyle(TelemetryTheme.mutedText)
+            }
+            if history.samples.count > 1 {
+                Slider(value: Binding(
+                    get: { Double(history.samples.firstIndex { $0.id == inspectedSampleID } ?? 0) },
+                    set: { index in
+                        inspectedSampleID = history.sample(atInspectionIndex: index)?.id
+                    }
+                ), in: 0...Double(history.samples.count - 1), step: 1) {
+                    Text(AppLocalization.text("Inspect sample"))
+                }
+                .accessibilityIdentifier("recorded-sample-slider")
+            } else if inspectedSample == nil {
+                Button(AppLocalization.text("Inspect sample")) {
+                    inspectedSampleID = history.samples.first?.id
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        .padding(.top, 5)
     }
 
     private var summaryLayout: AnyLayout {

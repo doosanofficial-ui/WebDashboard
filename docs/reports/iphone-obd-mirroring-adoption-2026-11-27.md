@@ -483,3 +483,43 @@ physical-device, real-vehicle, TestFlight, or CarPlay status changed.
   `783da71a1089dc3730aad22915eff7227ed0d51eddb9d1124b0d1972a13eaf41`.
   Private result:
   `~/Library/Caches/Codex/WebDashboard/compact-dashboard-editor.G5fg9Nef/resize.xcresult`.
+
+## P1 Slice 10: Inspect Original Replay Samples
+
+- On 2026-11-28 the mirrored iPhone displayed its in-use message.
+  No reconnection or launch was attempted from that state.
+  The [Car Scanner recording guide](https://www.carscanner.info/records/)
+  documents inspection of a value at a selected chart position.
+  Further physical verification of its recording screen remains open.
+- Sessions now has a distinct sample slider beneath eligible history
+  charts. It selects an original displayed row and highlights its
+  location with a mark in [Swift Charts](https://developer.apple.com/videos/play/wwdc2023/10037/).
+  Multiple rows with the same time are still separately selectable.
+  With only one row the control is a button. Inspecting a row does
+  not seek playback, write the archive, or interpolate measurements.
+  Comparison charts use the same readout for their independent histories;
+  the dashboard's compact chart widgets are unchanged.
+- The synthetic five-second Replay retained its 5.0 s playhead while
+  the sample slider showed 4.000 s / 53.0 percent and 1.000 s /
+  48.5 percent. Seeking to 0 s removed the readout. One UI test
+  and 13 Swift tests passed, with its measurement DB and dashboard
+  unchanged. The tests ran using an isolated app on one existing
+  iPhone 17 Simulator (iOS 27.0, English default text, portrait).
+- Direct taps on the plot did not change the selection in attempted
+  Simulator tests. Unverified gesture experiments were removed from
+  the product change. The direct-touch interaction, separate visual
+  verification of both comparison plots, VoiceOver and a physical
+  WebDashboard install are not claimed complete.
+- Xcode 27.0, app 0.22.5 (21), source `43a85d8` plus the tested
+  selection change. REA plist evidence:
+  `ev_8f552442fbdedd99d0f3306f76f8eced7c0463dcc6dce7b9ee333bec2a60ed27`;
+  Craft Anything bundle graph:
+  `ev_bf29b96cb01e486c08c766c961bd4b522f409223fe53f822362776c958122fa7`.
+  `Telemetry.debug.dylib` SHA-256:
+  `d75dadc1b35f0d559a2c77ff7a5695e8681cd56ee91e01e0902de15956cb2c2b`.
+- Directly reviewed the chart, sample cursor, value and separate
+  playhead at [the first sample](../verification/evidence/iphone-obd-replay-20261127/replay-inspected-first-en.png)
+  and [the latest sample](../verification/evidence/iphone-obd-replay-20261127/replay-inspected-latest-en.png).
+  The selected portions are readable. Other scroll content passes
+  behind the navigation and tab bars and is outside this visual check.
+  Private test result: `~/Library/Caches/Codex/WebDashboard/obd-saved-data.IeTNhPKv/visual-final.xcresult`.
