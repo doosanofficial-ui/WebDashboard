@@ -118,9 +118,15 @@ This file defines always-on, repository-level instructions for AI agents in this
    - Clean temporary worktrees/branches.
    - Close or update related issues with actual merge references.
 
+### Verification Continuity
+
+- For iPhone, Simulator, CarPlay, and OBD benchmark work, follow the [verification runbook](docs/ios-verification-runbook.md) to resume a checkpoint, choose the evidence path, and decide whether a retry is warranted.
+- Reuse evidence only when its source/build, target, fixture and behavior match the current claim. Poll the recorded handle of a live run instead of starting another.
+- A terminal failure gets a retry only after a specific hypothesis and changed condition. After a second unexpected failure at the same boundary, stop that path and record the evidence and next discriminating check; keep independent in-scope work moving.
+
 ### Local Simulator Budget
 
-- Before any local Simulator boot, install-and-run, or XCTest, check `xcrun simctl list devices booted -j` and `pgrep -x launchd_sim`. Allow at most one booted Simulator or runtime process on the Mac across tasks, including test clones. Treat a count mismatch as a reason to inspect, not permission to boot.
+- Allow at most one booted Simulator or runtime process on the Mac across tasks, including test clones. Before reusing a Simulator for install or XCTest, run `python3 scripts/verify_local_simulator.py`; recheck with `--expected-udid` after the run starts and at cleanup. A blocked or mismatched result is not boot authorization. Before an authorized boot, inspect both the booted-device and runtime-process counts and confirm both are zero.
 - Reuse the exact booted device when safe. To switch devices, stop only the authorized or owned run, shut down its device, and confirm shutdown before booting the replacement. Preserve someone else's active Simulator and wait for a handoff instead of booting a second.
 - Disable parallel Simulator testing and cloning. Recheck the count after the test starts and at cleanup; if it exceeds one, stop the owned work and shut down the owned excess device. This local resource limit does not lower hosted CI gates.
 
