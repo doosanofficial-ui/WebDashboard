@@ -16,6 +16,8 @@ var position = "column:0,row:0"
 var phase = "before"
 var events = [String]()
 var frameReads = 0
+var undoReads = 0
+var releasedPositionReads = 0
 var gesture = [String: Any]()
 var attachments = [[String: Any]]()
 func finish(_ code: Int32, _ failed: String = "") -> Never {
@@ -46,7 +48,10 @@ struct XCTNSPredicateExpectation {
 enum XCTWaiter {
     enum Result { case completed, timedOut }
     static func wait(for expectations: [XCTNSPredicateExpectation], timeout: Double) -> Result {
-        expectations.allSatisfy { $0.predicate.evaluate(with: $0.object) } ? .completed : .timedOut
+        for _ in 0..<4 {
+            if expectations.allSatisfy({ $0.predicate.evaluate(with: $0.object) }) { return .completed }
+        }
+        return .timedOut
     }
 }
 enum Velocity: String { case slow }
@@ -66,15 +71,29 @@ struct Coordinate {
 }
 final class Element {
     var frame: CGRect { frameReads += 1; events.append("frame"); return fixtureFrame }
-    var value: Any? { events.append("value:" + phase); return position }
-    var isEnabled: Bool { events.append("undo"); return scenario != "undo-disabled" }
+    var value: Any? {
+        events.append("value:" + phase)
+        if phase == "after" {
+            releasedPositionReads += 1
+            if scenario == "missing-release-position" { return nil }
+            if scenario == "position-published-late" && releasedPositionReads == 1 { return "column:0,row:0" }
+        }
+        return position
+    }
+    var isEnabled: Bool {
+        events.append("undo"); undoReads += 1
+        return scenario != "undo-disabled" && (scenario != "undo-published-late" || undoReads > 1)
+    }
     func waitForExistence(timeout: Double) -> Bool { true }
     func coordinate(withNormalizedOffset offset: CGVector) -> Coordinate {
         events.append("coordinate")
         return Coordinate(point: CGPoint(x: fixtureFrame.minX + offset.dx * fixtureFrame.width,
                                          y: fixtureFrame.minY + offset.dy * fixtureFrame.height))
     }
-    func tap() { phase = "undone"; position = "column:0,row:0" }
+    func tap() {
+        phase = "undone"
+        if scenario != "undo-does-not-restore" { position = "column:0,row:0" }
+    }
 }
 let activeElement = Element()
 struct Buttons {
@@ -120,8 +139,12 @@ class LandscapeLayoutObservationTests(unittest.TestCase):
             build = subprocess.run(["swiftc", "-swift-version", "5", "-module-cache-path", str(root / "cache"),
                                     str(program), "-o", str(root / "exercise")], capture_output=True, text=True, timeout=45)
             self.assertEqual(build.returncode, 0, build.stderr)
-            for scenario, status, failure in [("moved", 0, ""), ("undo-disabled", 65, "XCTAssertTrue"),
-                                               ("unchanged-position", 65, "XCTAssertNotEqual")]:
+            for scenario, status, failure in [("moved", 0, ""), ("undo-published-late", 0, ""),
+                                               ("position-published-late", 0, ""),
+                                               ("undo-disabled", 65, "XCTAssertTrue"),
+                                               ("unchanged-position", 65, "XCTAssertNotEqual"),
+                                               ("missing-release-position", 65, "XCTAssertTrue"),
+                                               ("undo-does-not-restore", 65, "XCTAssertEqual")]:
                 with self.subTest(scenario=scenario):
                     run = subprocess.run([str(root / "exercise"), scenario], capture_output=True, text=True, timeout=5)
                     self.assertEqual(run.returncode, status, run.stdout + run.stderr)
@@ -141,14 +164,22 @@ class LandscapeLayoutObservationTests(unittest.TestCase):
                     self.assertEqual(trace["derivedStart"], {"x": 118, "y": 120})
                     self.assertEqual(trace["derivedEnd"], {"x": 212, "y": 120})
                     self.assertEqual(trace["valueBefore"], "column:0,row:0")
-                    self.assertEqual(trace["undoEnabled"], scenario != "undo-disabled")
-                    self.assertEqual(trace["valueAfter"], "column:0,row:0" if scenario == "unchanged-position" else "column:2,row:0")
+                    self.assertEqual(trace["undoEnabled"], scenario not in ["undo-disabled", "undo-published-late"])
+                    expected = {"unchanged-position": "column:0,row:0", "missing-release-position": None,
+                                "position-published-late": "column:0,row:0"}
+                    self.assertEqual(trace["valueAfter"], expected.get(scenario, "column:2,row:0"))
                     self.assertEqual(len(result["attachments"]), 1)
                     attachment = result["attachments"][0]
                     self.assertEqual(attachment["json"], trace)
                     self.assertEqual(attachment["lifetime"], "keepAlways")
                     after = result["events"][result["events"].index("gesture") + 1:]
-                    self.assertEqual(after[:4], ["undo", "value:after", "attachment", "assert-true"])
+                    self.assertEqual(after[:3], ["undo", "value:after", "attachment"])
+                    if scenario in ["moved", "undo-does-not-restore"]:
+                        self.assertEqual(after[3], "assert-true", "Do not wait when the first read already matches")
+                    else:
+                        self.assertEqual(after[3:5], ["value:after", "undo"], "Poll both release conditions")
+                    if status == 0:
+                        self.assertIn("value:undone", after)
 
 
 if __name__ == "__main__":

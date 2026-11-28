@@ -17,14 +17,14 @@ final class DashboardEditingUITests: XCTestCase {
     private func capture(_ app: XCUIApplication, _ name: String) {
         let image = XCTAttachment(screenshot: app.screenshot()); image.name = name; image.lifetime = .keepAlways; add(image)
         let ax = XCTAttachment(string: app.debugDescription); ax.name = name + "-AX"; ax.lifetime = .keepAlways; add(ax)
-        if name == "magnetic-landscape-release" {
+        if name == "magnetic-landscape-release" || name == "magnetic-landscape-undone" {
             // Keep the original whole-app capture. Its AX bounds can include an
             // off-window Other; the window capture distinguishes that from clipping
             // in the presented editor without changing the drag or undo assertions.
             let window = app.windows.firstMatch
             let windowImage = window.screenshot()
             let presented = XCTAttachment(screenshot: windowImage)
-            presented.name = "magnetic-landscape-release-window"
+            presented.name = name + "-window"
             presented.lifetime = .keepAlways; add(presented)
             let snapshot = try? app.snapshot()
             let observedWindow = window.frame
@@ -35,11 +35,11 @@ final class DashboardEditingUITests: XCTestCase {
                 "windowScreenshotSize": [windowImage.image.size.width, windowImage.image.size.height],
                 "appSnapshotFrame": snapshot.map { [$0.frame.minX, $0.frame.minY,
                                                     $0.frame.width, $0.frame.height] } ?? [],
-                "scope": "Sequential captures of unchanged post-drag state; not an atomic app/window/AX transaction"
+                "scope": "Sequential captures of the same editor state; not an atomic app/window/AX transaction"
             ]
             if let data = try? JSONSerialization.data(withJSONObject: captureBounds, options: [.sortedKeys]) {
                 let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
-                attachment.name = "magnetic-landscape-release-capture-bounds"
+                attachment.name = name + "-capture-bounds"
                 attachment.lifetime = .keepAlways; add(attachment)
             }
             XCTAssertGreaterThan(windowImage.image.size.width, windowImage.image.size.height,
@@ -132,13 +132,15 @@ final class DashboardEditingUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 5), .completed)
         let active = widget("fixture-0", app); XCTAssertTrue(active.waitForExistence(timeout: 5))
         let before = active.value as? String
+        XCTAssertTrue(before != nil, "The original card position must be readable")
         let start = active.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.2))
         let frame = active.frame
         let offset = CGVector(dx: frame.width / 2 + 4, dy: 0)
         let end = start.withOffset(offset)
         start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-        let undoEnabled = app.buttons["undo-dashboard-layout"].isEnabled
-        let moved = active.value as? String
+        let undo = app.buttons["undo-dashboard-layout"]
+        var undoEnabled = undo.isEnabled
+        var moved = active.value as? String
         // Reuse the original frame; these derived points add no pre-gesture AX query.
         let derivedStart = CGPoint(x: frame.minX + frame.width * 0.3, y: frame.minY + frame.height * 0.2)
         let observation: [String: Any] = [
@@ -158,9 +160,21 @@ final class DashboardEditingUITests: XCTestCase {
             attachment.name = "SYNTHETIC-magnetic-landscape-geometry"
             attachment.lifetime = .keepAlways; add(attachment)
         }
-        XCTAssertTrue(undoEnabled)
-        XCTAssertNotEqual(moved, before)
+        // The toolbar and card can publish their accessibility updates separately.
+        if !undoEnabled || moved == nil || moved == before {
+            let released = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                moved = active.value as? String
+                undoEnabled = undo.isEnabled
+                return undoEnabled && moved != nil && moved != before
+            }, object: app)
+            _ = XCTWaiter.wait(for: [released], timeout: 5)
+        }
+        XCTAssertTrue(undoEnabled, "Undo did not become available after the drag")
+        XCTAssertTrue(moved != nil, "The released card position must be readable")
+        XCTAssertNotEqual(moved, before, "The landscape drag must commit a different position")
         capture(app, "magnetic-landscape-release")
-        app.buttons["undo-dashboard-layout"].tap(); XCTAssertEqual(active.value as? String, before)
+        undo.tap()
+        XCTAssertEqual(active.value as? String, before)
+        capture(app, "magnetic-landscape-undone")
     }
 }

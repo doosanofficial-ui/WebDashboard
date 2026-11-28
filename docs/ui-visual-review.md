@@ -154,3 +154,37 @@ The [entry and Replay evidence](reports/iphone-obd-mirroring-adoption-2026-11-27
 was directly opened and matched to the single iPhone 17 Simulator
 test and app binary. The entry preserves the saved DEMO source label;
 the resulting screen shows DEMO Replay and acquisition off.
+
+## 2026-11-28 Landscape Dashboard Edit
+
+- The [previous hosted layout run](https://github.com/doosanofficial-ui/WebDashboard/actions/runs/46012890348/artifacts/15211926899)
+  recorded an initially disabled Undo control followed by a committed
+  card position change. It did not establish a broken drag or prove
+  that Undo remained disabled. The test keeps this first observation
+  and now waits up to five seconds when needed for both the readable
+  changed position and enabled Undo. It still taps Undo and requires
+  exact restoration. No product behavior or CI deadline changed.
+- The host regression executes the actual Swift test body with
+  doubles. The delayed Undo case failed before the change. The final
+  seven cases cover immediate success, separately delayed Undo or
+  position, permanently disabled Undo, unchanged or unreadable
+  position, and Undo failing to restore the original.
+- Local XCTest: **1 passed, 0 failed** at 09:06 KST on the single
+  existing iPhone 17 Simulator, iOS 27.0, English default text,
+  landscape screen with a portrait dashboard profile. Source
+  `58c070e` with the test-only change, app 0.22.5 (21), Xcode 27.0.
+  The app library matched the prior verified artifact SHA-256
+  `a84ea82db76d4f7b996b9be64f52d6d1ae65752c983e6f5d9733d653c602cdad`.
+  The Simulator was not duplicated; only the temporary app was
+  removed. The seeded dashboard and SQLite measurement dump matched
+  their originals after Undo.
+- [Released card](verification/evidence/iphone-landscape-editor-20261128/editor-landscape-released.png):
+  selected card at column 1 with the Undo arrow active.
+  [Restored card](verification/evidence/iphone-landscape-editor-20261128/editor-landscape-undone.png):
+  card at column 0 with Redo active. Both application-window images
+  (2622 by 1206 pixels) were directly opened. The lower editor
+  controls leave a short canvas viewport: card bottoms are not visible
+  in these frames. Canvas usability, full layout, larger text and
+  physical-device interactions were not qualified by this test.
+- The hosted change requires its own CI result. Early Help provenance
+  failure on the preceding baseline remains a separate release gate.
