@@ -408,6 +408,8 @@
 "This removes the selected widget from the profile." = "프로필에서 선택한 위젯을 삭제합니다.";
 "Page" = "페이지";
 "Add page" = "페이지 추가";
+"Page actions" = "페이지 작업";
+"Widget actions" = "위젯 작업";
 "Add widget" = "위젯 추가";
 "Orientation" = "방향";
 "Portrait" = "세로";

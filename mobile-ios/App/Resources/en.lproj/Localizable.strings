@@ -408,6 +408,8 @@
 "This removes the selected widget from the profile." = "This removes the selected widget from the profile.";
 "Page" = "Page";
 "Add page" = "Add page";
+"Page actions" = "Page actions";
+"Widget actions" = "Widget actions";
 "Add widget" = "Add widget";
 "Orientation" = "Orientation";
 "Portrait" = "Portrait";

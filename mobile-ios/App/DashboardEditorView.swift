@@ -4,6 +4,7 @@ import TelemetryCore
 struct DashboardEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Bindable var model: TelemetryModel
     @State private var selectedPageID: String?
     @State private var selectedWidgetID: String?
@@ -36,6 +37,10 @@ struct DashboardEditorView: View {
         return profile.pages.first { $0.id == (selectedPageID ?? profile.pages.first?.id) }
     }
 
+    private var usesSideInspector: Bool {
+        verticalSizeClass == .compact && !dynamicTypeSize.isAccessibilitySize
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
@@ -51,7 +56,9 @@ struct DashboardEditorView: View {
                     .accessibilityIdentifier("dashboard-save-error")
                 }
                 if let profile = model.dashboardProfile, let page = selectedPage {
-                    if dynamicTypeSize.isAccessibilitySize && configurationExpanded {
+                    if usesSideInspector {
+                        editorWithSideInspector(profile: profile, page: page)
+                    } else if dynamicTypeSize.isAccessibilitySize && configurationExpanded {
                         // The expanded form owns the visible viewport, not a nested footer scroll.
                         ScrollView {
                             selectionControls(page: page, scrollsConfiguration: false)
@@ -133,6 +140,30 @@ struct DashboardEditorView: View {
         }
     }
 
+    private func editorWithSideInspector(profile: DashboardProfile, page: DashboardPage) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                DashboardEditorCanvas(model: model, page: page, selectedWidgetID: $selectedWidgetID)
+                    .padding(.horizontal)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("dashboard-editor-scroll")
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: TelemetryTheme.Spacing.small) {
+                    pageControls(profile: profile, page: page, compact: true)
+                    selectionControls(page: page, compact: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, TelemetryTheme.Spacing.xSmall)
+            }
+            .frame(width: 224)
+            .background(TelemetryTheme.surface, in: RoundedRectangle(cornerRadius: TelemetryTheme.Radius.medium))
+            .accessibilityIdentifier("dashboard-editor-inspector")
+            .padding(.trailing, TelemetryTheme.Spacing.xSmall)
+        }
+    }
+
     private func deletePendingPage() {
         guard let pageID = pendingPageDeleteID else { return }
         model.deleteDashboardPage(pageID: pageID)
@@ -148,7 +179,7 @@ struct DashboardEditorView: View {
         self.pendingWidgetDelete = nil
     }
 
-    private func pageControls(profile: DashboardProfile, page: DashboardPage) -> some View {
+    private func pageControls(profile: DashboardProfile, page: DashboardPage, compact: Bool = false) -> some View {
         VStack(spacing: 8) {
             let selectedTitle = page.name + " · " + AppLocalization.text(page.orientation.rawValue.capitalized)
             Menu {
@@ -172,8 +203,7 @@ struct DashboardEditorView: View {
             .accessibilityLabel(AppLocalization.text("Page") + ", " + selectedTitle)
             .accessibilityIdentifier("dashboard-page-picker")
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
+            editorActions("Page actions", icon: "ellipsis.circle", identifier: "dashboard-inspector-page-actions", compact: compact) {
                 Button(AppLocalization.text("Add page"), action: model.addDashboardPage)
                     .accessibilityIdentifier("add-dashboard-page")
                 Menu(AppLocalization.text("Add widget"), systemImage: "plus.square") {
@@ -199,10 +229,27 @@ struct DashboardEditorView: View {
                 }
                 .disabled(profile.pages.count == 1)
             }
-            }
-            .buttonStyle(.bordered)
         }
         .padding(.horizontal)
+    }
+
+    private func editorActions<Actions: View>(_ title: String, icon: String, identifier: String,
+                                               compact: Bool, @ViewBuilder actions: () -> Actions) -> some View {
+        Group {
+            if compact {
+                Menu(content: actions) {
+                    Label(AppLocalization.text(title), systemImage: icon)
+                        .frame(minHeight: 36)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier(identifier)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(content: actions)
+                }
+            }
+        }
+        .buttonStyle(.bordered)
     }
 
     private func widgetLabel(_ type: DashboardWidgetType) -> String {
@@ -223,15 +270,14 @@ struct DashboardEditorView: View {
     }
 
     @ViewBuilder
-    private func selectionControls(page: DashboardPage, scrollsConfiguration: Bool = true) -> some View {
+    private func selectionControls(page: DashboardPage, scrollsConfiguration: Bool = true, compact: Bool = false) -> some View {
         if let selectedWidgetID,
            let widget = page.widgets.first(where: { $0.id == selectedWidgetID }) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(widget.configuration.label)
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
+                editorActions("Widget actions", icon: "slider.horizontal.3", identifier: "dashboard-inspector-widget-actions", compact: compact) {
                     Button(AppLocalization.text("Front")) {
                         model.bringDashboardWidgetToFront(pageID: page.id, widgetID: widget.id)
                     }
@@ -256,8 +302,6 @@ struct DashboardEditorView: View {
                         confirmWidgetDelete = true
                     }
                 }
-                }
-                .buttonStyle(.bordered)
 
                 let fields = VStack(alignment: .leading, spacing: 8) {
                             VStack(alignment: .leading, spacing: 8) {
@@ -343,11 +387,15 @@ struct DashboardEditorView: View {
                             .accessibilityIdentifier("apply-widget-configuration")
                 }
                 .padding(.vertical, 6)
-                if scrollsConfiguration {
+                if compact || scrollsConfiguration {
                     DisclosureGroup(isExpanded: $configurationExpanded) {
-                        ScrollView { fields }
-                            .frame(maxHeight: 300)
-                            .accessibilityIdentifier("dashboard-widget-configuration-scroll")
+                        if compact {
+                            fields
+                        } else {
+                            ScrollView { fields }
+                                .frame(maxHeight: 300)
+                                .accessibilityIdentifier("dashboard-widget-configuration-scroll")
+                        }
                     } label: {
                         Text(AppLocalization.text("Widget configuration")).font(.subheadline.weight(.semibold))
                     }
@@ -374,7 +422,7 @@ struct DashboardEditorView: View {
     }
 
     private var numericRangeInputs: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
+        let layout = dynamicTypeSize.isAccessibilitySize || usesSideInspector
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout())
         return layout {

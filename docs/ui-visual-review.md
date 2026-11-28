@@ -188,3 +188,10 @@ the resulting screen shows DEMO Replay and acquisition off.
   physical-device interactions were not qualified by this test.
 - The hosted change requires its own CI result. Early Help provenance
   failure on the preceding baseline remains a separate release gate.
+
+## 2026-11-28 Compact Dashboard Inspector
+
+See the [compact editor evidence and verification record](reports/iphone-obd-mirroring-adoption-2026-11-27.md#p1-slice-9-compact-dashboard-editor).
+In the tested English default-text landscape window, the selected
+card and its resize handle fit above the next scrollable row, and
+the inspector stays beside the selected and resized cards.

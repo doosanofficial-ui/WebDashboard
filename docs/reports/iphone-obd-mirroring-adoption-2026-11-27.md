@@ -443,3 +443,43 @@ physical-device, real-vehicle, TestFlight, or CarPlay status changed.
 - The [previous baseline's native CI](https://github.com/doosanofficial-ui/WebDashboard/actions/runs/46012890348)
   failed current Help provenance and the `layout` / `help-max-en`
   UI jobs. This feature's local result does not clear those gates.
+
+## P1 Slice 9: Compact Dashboard Editor
+
+- The previous landscape editor placed page controls above the grid
+  and widget controls below it. With the standard synthetic profile,
+  the initial screen clipped the selected resize handle below the
+  canvas viewport. The new XCTest failed at that exact assertion
+  on `f6be0e3` before the UI change.
+- With [compact vertical space](https://developer.apple.com/documentation/swiftui/environmentvalues/verticalsizeclass)
+  and non-accessibility text sizes, the canvas and a trailing
+  inspector now scroll independently. Native Page actions and
+  Widget actions menus retain the existing actions. Numeric ranges
+  stack inside the inspector. Portrait and accessibility-size editor
+  paths, saved coordinates, snap geometry, and archive code are
+  unchanged. The approach follows the
+  [Apple layout guidelines](https://developer.apple.com/design/human-interface-guidelines/layout)
+  to adapt the presentation without dropping features.
+- Two UI cases passed on the existing iPhone 17 Simulator (iOS 27.0,
+  English default text, landscape screen with a portrait profile) on
+  2026-11-28 at 09:16 KST. The selected handle was wholly in the
+  canvas viewport; the page menu opened to Add page and Add widget.
+  A real gesture widened the card from 2 to 3 columns without
+  moving its neighbor, and Undo restored it. The existing
+  landscape move/Undo case also passed. The fixture measurement
+  database and dashboard matched their originals afterward.
+- Directly reviewed the [full selected card and inspector](../verification/evidence/iphone-landscape-editor-20261128/editor-inspector-selected-en.png)
+  and [three-column card after resizing](../verification/evidence/iphone-landscape-editor-20261128/editor-inspector-resized-en.png).
+  The title, actions and handle are readable with no inspector
+  overlap. The deliberate resize overlaps the neighboring grid
+  card, as allowed by the existing editor; its position is unchanged.
+  The lower grid continues by scrolling. This is not a full
+  localized, accessibility-size or physical-device UI audit.
+- Xcode 27.0, app 0.22.5 (21), temporary install only. REA metadata
+  `ev_8f552442fbdedd99d0f3306f76f8eced7c0463dcc6dce7b9ee333bec2a60ed27`
+  and Craft Anything app graph
+  `ev_04db55c30ca43956e04a833e07ff0f174140605f699c6bc64e31d5f58497884a`
+  identify the build artifact. Tested `Telemetry.debug.dylib` SHA-256:
+  `783da71a1089dc3730aad22915eff7227ed0d51eddb9d1124b0d1972a13eaf41`.
+  Private result:
+  `~/Library/Caches/Codex/WebDashboard/compact-dashboard-editor.G5fg9Nef/resize.xcresult`.

@@ -1,2 +1,4 @@
 c7bcc60f133c5748aaa7b8d44113d0337dc03c19554907543340c9ba81436b4a  editor-landscape-released.png
 254917ffd95517bed044f527f0c537fdf32ee6b8657e7e4c540d1459f620d130  editor-landscape-undone.png
+4e29fde1b0ded0349968be17289d54fcd0228eb8b19e35afede393e7b675dfd2  editor-inspector-selected-en.png
+94239880cf0af2bf49420bb6d7d1991a23a1cc33e1cc8ebfc234d1d40dbdc45c  editor-inspector-resized-en.png

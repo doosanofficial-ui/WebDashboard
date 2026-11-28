@@ -191,6 +191,78 @@ final class ReplayAuditUITests: XCTestCase {
         #endif
     }
 
+    func testLandscapeEditorKeepsResizeHandleAndInspectorReachable() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Dashboard fixture is for an isolated Simulator app only")
+        #else
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: RecoveredInstrumentFixture.bundleID)
+        app.launchArguments = ["--app-language", "en",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+        let edit = app.buttons["profile-edit-dashboard"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        edit.tap()
+        XCTAssertTrue(app.buttons["undo-dashboard-layout"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        let landscape = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            window.frame.width > window.frame.height
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [landscape], timeout: 5), .completed)
+        let card = app.descendants(matching: .any)
+            .matching(identifier: "editor-widget-fixture-0").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        let original = card.value as? String
+        card.coordinate(withNormalizedOffset: .init(dx: 0.2, dy: 0.1)).tap()
+        let handle = app.buttons["resize-dashboard-widget-fixture-0"]
+        _ = handle.waitForExistence(timeout: 5)
+        let canvas = app.scrollViews["dashboard-editor-scroll"]
+        XCTAssertTrue(canvas.exists)
+        let attachment = XCTAttachment(screenshot: window.screenshot())
+        attachment.name = "SYNTHETIC-landscape-editor-selection"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(handle.exists && canvas.frame.contains(handle.frame) && handle.isHittable,
+                      "Selected resize handle must fit the visible landscape canvas")
+        let inspector = app.scrollViews["dashboard-editor-inspector"]
+        XCTAssertTrue(inspector.exists)
+        XCTAssertLessThanOrEqual(canvas.frame.maxX, inspector.frame.minX)
+        let pageActions = inspector.buttons["dashboard-inspector-page-actions"]
+        XCTAssertTrue(pageActions.isHittable)
+        XCTAssertTrue(inspector.buttons["dashboard-inspector-widget-actions"].isHittable)
+        XCTAssertTrue(inspector.buttons["widget-configuration-disclosure"].isHittable)
+
+        let neighbor = app.descendants(matching: .any)
+            .matching(identifier: "editor-widget-fixture-1").firstMatch
+        let neighborBefore = neighbor.value as? String
+        let start = handle.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        let end = start.withOffset(.init(dx: card.frame.width / 2 + 4, dy: 0))
+        start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        let undo = app.buttons["undo-dashboard-layout"]
+        let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let value = card.value as? String else { return false }
+            return value.contains("size 3 by 2") && undo.isEnabled
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
+        XCTAssertNotNil(neighborBefore)
+        XCTAssertEqual(neighbor.value as? String, neighborBefore)
+        let wider = XCTAttachment(screenshot: window.screenshot())
+        wider.name = "SYNTHETIC-landscape-editor-resized"
+        wider.lifetime = .keepAlways
+        add(wider)
+        undo.tap()
+        XCTAssertEqual(card.value as? String, original)
+
+        pageActions.tap()
+        XCTAssertTrue(app.buttons["Add page"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add widget"].exists)
+        XCTAssertEqual(card.value as? String, original)
+        #endif
+    }
+
     private func openReplay(_ app: XCUIApplication) {
         openReplay(app, sessionID: RecoveredInstrumentFixture.sessionID)
     }
